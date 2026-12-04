@@ -1,0 +1,50 @@
+<?php
+
+return [
+    'button' => 'Ajuda',
+    'panel' => [
+        'title' => 'Tópicos de ajuda',
+        'close' => 'Fechar',
+        'search' => 'Pesquisar na ajuda',
+        'search_label' => 'Pesquisar na ajuda',
+        'help_mode' => 'Ajuda disponível',
+        'tour' => 'Visita guiada',
+        'on_screen' => 'Neste ecrã',
+        'related' => 'Relacionados',
+        'read_more' => 'Ler o artigo completo',
+        'empty' => 'Ainda não há ajuda para este ecrã.',
+        'results' => 'Resultados',
+        'no_results' => 'Nada encontrado.',
+        'source' => 'Fonte: :name',
+        'choose_tour' => 'Escolha a visita',
+    ],
+    'banner' => [
+        'text' => 'Ajuda disponível. Clique num ponto ? para ver a explicação.',
+        'exit' => 'Sair da ajuda',
+    ],
+    'article' => [
+        'title' => 'Ajuda',
+        'help' => 'Ajuda',
+        'updated' => 'Actualizado em :date',
+        'on_this_page' => 'Nesta página',
+        'related' => 'Relacionados',
+        'back' => 'Voltar',
+    ],
+    'source' => [
+        'local' => 'Ficheiros de ajuda',
+    ],
+    'js' => [
+        'more' => 'Saber mais',
+        'close' => 'Fechar',
+        'dot' => 'Explicação',
+        'step' => 'Passo :n de :m',
+        'previous' => 'Anterior',
+        'next' => 'Seguinte',
+        'finish' => 'Concluir',
+        'end' => 'Terminar',
+        'no_steps' => 'Esta visita não tem passos neste ecrã.',
+        'no_results' => 'Nada encontrado.',
+        'results' => 'Resultados',
+        'on_screen' => 'Neste ecrã',
+    ],
+];

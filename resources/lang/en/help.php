@@ -1,0 +1,50 @@
+<?php
+
+return [
+    'button' => 'Help',
+    'panel' => [
+        'title' => 'Help topics',
+        'close' => 'Close',
+        'search' => 'Search the help',
+        'search_label' => 'Search the help',
+        'help_mode' => 'Help available',
+        'tour' => 'Guided tour',
+        'on_screen' => 'On this screen',
+        'related' => 'Related',
+        'read_more' => 'Read the full article',
+        'empty' => 'There is no help for this screen yet.',
+        'results' => 'Results',
+        'no_results' => 'Nothing found.',
+        'source' => 'Source: :name',
+        'choose_tour' => 'Choose a tour',
+    ],
+    'banner' => [
+        'text' => 'Help available. Click a ? dot to see the explanation.',
+        'exit' => 'Leave help',
+    ],
+    'article' => [
+        'title' => 'Help',
+        'help' => 'Help',
+        'updated' => 'Updated :date',
+        'on_this_page' => 'On this page',
+        'related' => 'Related',
+        'back' => 'Back',
+    ],
+    'source' => [
+        'local' => 'Help files',
+    ],
+    'js' => [
+        'more' => 'Learn more',
+        'close' => 'Close',
+        'dot' => 'Explanation',
+        'step' => 'Step :n of :m',
+        'previous' => 'Previous',
+        'next' => 'Next',
+        'finish' => 'Finish',
+        'end' => 'End tour',
+        'no_steps' => 'This tour has no steps on this screen.',
+        'no_results' => 'Nothing found.',
+        'results' => 'Results',
+        'on_screen' => 'On this screen',
+    ],
+];
