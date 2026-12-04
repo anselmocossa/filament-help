@@ -53,6 +53,11 @@
 }
 
 /* Help mode banner */
+.fi-help-mode .fi-main {
+    padding-block-start: var(--fi-help-banner-height, 0px);
+}
+
+
 .fi-help-banner {
     position: fixed;
     inset-block-start: 0;

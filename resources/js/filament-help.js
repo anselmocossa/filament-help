@@ -94,7 +94,19 @@
             $('.fi-in-entry-label', element) ||
             $('.fi-ta-header-cell-label', element) ||
             $('label', element);
-        var label = node ? node.textContent : element.getAttribute('aria-label') || element.textContent;
+        var label;
+
+        if (node) {
+            // Sem a marca de obrigatório (<sup>*</sup>) do Filament: o título do balão é só o rótulo.
+            var copy = node.cloneNode(true);
+
+            $$('.fi-fo-field-label-required-mark, sup', copy).forEach(function (mark) {
+                mark.remove();
+            });
+            label = copy.textContent;
+        } else {
+            label = element.getAttribute('aria-label') || element.textContent;
+        }
 
         label = (label || '').replace(/\s+/g, ' ').replace(/\s*\*+\s*$/, '').trim();
 
@@ -312,6 +324,32 @@
         }
     }
 
+    // A faixa fica por baixo da barra de cima do painel, nunca por cima dela.
+    function placeBanner() {
+        var banner = $('[data-help-banner]');
+
+        var root = document.documentElement;
+
+        if (!banner || banner.hidden) {
+            root.style.removeProperty('--fi-help-banner-height');
+            root.classList.remove('fi-help-mode');
+
+            return;
+        }
+
+        var topbar = $('.fi-topbar') || $('.fi-topbar-ctn');
+        var bottom = topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0;
+
+        banner.style.top = bottom + 'px';
+        // O conteúdo desce a altura da faixa, para ela não tapar as migalhas nem o título.
+        root.style.setProperty('--fi-help-banner-height', banner.offsetHeight + 'px');
+        root.classList.add('fi-help-mode');
+    }
+
+    window.addEventListener('resize', placeBanner);
+    window.addEventListener('scroll', placeBanner, { passive: true });
+    document.addEventListener('livewire:navigated', placeBanner);
+
     function setMode(on) {
         state.mode = !!on && !!state.config;
 
@@ -319,6 +357,7 @@
 
         if (banner) {
             banner.hidden = !state.mode;
+            placeBanner();
         }
 
         if (state.mode) {
