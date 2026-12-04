@@ -1,6 +1,6 @@
 # Filament Help
 
-<img src="https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/directory-cover-screenshot.jpg" alt="Filament Help: contextual pricing help and the help topics panel" class="filament-hidden">
+<img src="https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/plugin-cover.jpg" alt="Filament Help: contextual help and guided learning" class="filament-hidden">
 
 In-panel help for Filament v4 and v5, in the spirit of the in-app help of SAP Fiori. A `?` icon in the topbar opens a
 dark panel docked at the right edge: the **Help topics** tab offers the guided tours of the screen and lists its `?`
