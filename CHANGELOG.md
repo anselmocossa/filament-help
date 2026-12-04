@@ -4,6 +4,14 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-04
+
+### Changed
+
+- README images use absolute URLs, so they show on Packagist.
+- The example lesson videos are real recordings of the demo (registering and searching a customer) instead of a
+  test pattern; durations updated, lesson screenshots retaken.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added
