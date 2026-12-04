@@ -14,39 +14,39 @@ reads, tags and shows.
 
 ## Screenshots
 
-![Help topics](art/topics-panel.png)
+![Help topics](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/topics-panel.png)
 *Help topics tab: search, "What is this app?", one row per `?` of the screen. The selected row turns green and opens
 the callout on the field, and the other way round.*
 
-![Learning](art/learning-panel.png)
+![Learning](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/learning-panel.png)
 *Learning tab: Learning center and Community buttons, then the guided tours and articles of the module, each with a
 "Share by email" link.*
 
-![Collapsed panel](art/collapsed.png)
+![Collapsed panel](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/collapsed.png)
 *Collapsed to the rail: the page gets the space back and the `?` dots stay visible.*
 
-![Guided tour](art/guided-tour.png)
+![Guided tour](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/guided-tour.png)
 *Guided tour: dim overlay, highlighted field, "Step 1 of 4", previous, next and end.*
 
-![Article](art/article.png)
+![Article](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/article.png)
 *An article inside the panel, laid out like the TED Help centre: the toolbar inside the page columns, the "Índice"
 tree on the left, the text, previous and next, and "Nesta página" with the "Foi útil?" card on the right. The help
 panel starts closed on this page.*
 
-![Custom colours](art/colors.png)
+![Custom colours](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/colors.png)
 *The same screen with `->color('info')`, `->hotspotColor('#e11d48')` and `->panelColor('slate')`.*
 
-![Article, dark mode](art/article-dark.png)
+![Article, dark mode](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/article-dark.png)
 *The same page in dark mode, with the "Descarregar" menu open.*
 
-![Lessons in the Learning tab](art/lessons-learning.png)
+![Lessons in the Learning tab](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/lessons-learning.png)
 *Learning tab with video lessons: a play icon, title, description, duration and a check once watched.*
 
-![Lesson page](art/lesson-seen.png)
+![Lesson page](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/lesson-seen.png)
 *A lesson inside the panel: the player, "Mark as watched" or the "Watched" badge, "Next", and the course path on the
 side with the progress.*
 
-![Lesson page, dark mode](art/lesson-dark.png)
+![Lesson page, dark mode](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/lesson-dark.png)
 *The same page in dark mode: only Filament colour variables are used.*
 
 ## How the panel works
