@@ -756,17 +756,38 @@ html[data-fi-help='collapsed'] body {
     }
 }
 
-/* The action bar is part of the page: it scrolls with the content, under the panel's own header. */
-.fi-help-bars {
-    position: relative;
-    z-index: 15;
-    border-block-end: 1px solid var(--gray-200);
+/* The action bar is the first row of the page grid, inside the columns: no band of its own, it
+   scrolls with the text and leaves the panel header to Filament. */
+.fi-help-body {
+    row-gap: 0;
+}
+
+.fi-help-body > * {
+    grid-row: 2;
+}
+
+.fi-help-body > :is(.fi-help-toolbar-index, .fi-help-toolbar-main) {
+    grid-row: 1;
     color: var(--gray-600);
 }
 
-:is(.dark) .fi-help-bars {
-    border-block-end-color: color-mix(in srgb, var(--gray-50) 10%, transparent);
+:is(.dark) .fi-help-body > :is(.fi-help-toolbar-index, .fi-help-toolbar-main) {
     color: var(--gray-400);
+}
+
+.fi-help-body > .fi-help-toolbar-main {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 64rem) {
+    .fi-help-doc:not([data-index='none']) .fi-help-body > .fi-help-toolbar-main {
+        grid-column: 2 / -1;
+    }
+
+    .fi-help-doc[data-index='open'] .fi-help-toolbar-index {
+        border-inline-end: 1px solid var(--fh-line-soft);
+        padding-inline-end: 1rem;
+    }
 }
 
 .fi-help-crumbs {
@@ -820,11 +841,6 @@ html[data-fi-help='collapsed'] body {
     width: 0.75rem;
     height: 0.75rem;
     color: var(--gray-500);
-}
-
-.fi-help-toolbar {
-    background-color: transparent;
-    color: inherit;
 }
 
 .fi-help-toolbar-index {
@@ -1793,7 +1809,8 @@ html[data-fi-help='collapsed'] body {
     .fi-sidebar-close-overlay,
     .fi-help-panel,
     .fi-help-trigger,
-    .fi-help-bars,
+    .fi-help-toolbar-index,
+    .fi-help-toolbar-main,
     .fi-help-index,
     .fi-help-aside,
     .fi-help-neighbours,

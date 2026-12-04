@@ -1134,13 +1134,7 @@
             return false;
         });
 
-        var bars = $('[data-help-bars]', doc);
-
         doc.style.setProperty('--fh-top', top + 'px');
-        // The action bar scrolls with the page (it is not sticky), so it only counts if a theme pins it.
-        var pinned = bars && ['sticky', 'fixed'].indexOf(window.getComputedStyle(bars).position) !== -1;
-
-        doc.style.setProperty('--fh-bars', (pinned ? bars.offsetHeight : 0) + 'px');
     }
 
     function watchSizes() {
@@ -1155,7 +1149,7 @@
 
         observer = new ResizeObserver(measure);
 
-        [$('[data-help-bars]', doc), $('.fi-topbar-ctn'), $('.fi-topbar')].forEach(function (node) {
+        [$('.fi-topbar-ctn'), $('.fi-topbar')].forEach(function (node) {
             if (node) {
                 observer.observe(node);
             }

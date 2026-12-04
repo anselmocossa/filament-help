@@ -23,71 +23,65 @@
         data-aside="open"
         @if ($lesson) data-lesson @endif
     >
-        <div class="fi-help-bars" data-help-bars>
-
-            <div class="fi-help-toolbar">
-                <div class="fi-help-grid">
-                    @if ($hasIndex)
-                        <div class="fi-help-toolbar-index">
-                            <button type="button" class="fi-help-arrow" data-help-column="index" aria-expanded="true" aria-controls="fi-help-index" data-name="{{ __('filament-help::help.article.name_index') }}" title="{{ __('filament-help::help.article.close', ['name' => __('filament-help::help.article.name_index')]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => __('filament-help::help.article.name_index')]) }}">
-                                @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-open'])
-                                @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-closed'])
-                            </button>
-                        </div>
-                    @endif
-
-                    <div class="fi-help-toolbar-main">
-                        @if (! $lesson)
-                            <div class="fi-help-actions">
-                                <button type="button" class="fi-help-act" data-help-act="link">
-                                    <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'link'])</span>
-                                    <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
-                                    <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.copy_link') }}</span>
-                                </button>
-                                <button type="button" class="fi-help-act" data-help-act="share">
-                                    <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'share'])</span>
-                                    <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
-                                    <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.share') }}</span>
-                                </button>
-                                <div class="fi-help-menu-wrap">
-                                    <button type="button" class="fi-help-act" data-help-act="download" aria-haspopup="menu" aria-expanded="false">
-                                        <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'download'])</span>
-                                        <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
-                                        <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.download') }}</span>
-                                        @include('filament-help::doc-icon', ['name' => 'chevron-down', 'class' => 'fi-help-act-caret'])
-                                    </button>
-                                    <div class="fi-help-menu" role="menu" data-help-menu hidden>
-                                        <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="pdf">
-                                            @include('filament-help::doc-icon', ['name' => 'file-text'])
-                                            <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.pdf') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.pdf_help') }}</span></span>
-                                        </button>
-                                        @if ($isPublic)
-                                            <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="markdown">
-                                                @include('filament-help::doc-icon', ['name' => 'file-down'])
-                                                <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.markdown') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.markdown_help') }}</span></span>
-                                            </button>
-                                            <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="text">
-                                                @include('filament-help::doc-icon', ['name' => 'clipboard-copy'])
-                                                <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.copy_text') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.copy_text_help') }}</span></span>
-                                            </button>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                        @endif
-
-                        <span class="fi-help-toolbar-aside">
-                            <button type="button" class="fi-help-arrow" data-help-column="aside" aria-expanded="true" aria-controls="fi-help-aside" data-name="{{ $asideName }}" title="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}">
-                                @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-open'])
-                                @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-closed'])
-                            </button>
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <div class="fi-help-grid fi-help-body">
+            {{-- The action bar is the first row of the page grid: inside the columns, it scrolls with the text. --}}
+            @if ($hasIndex)
+                <div class="fi-help-toolbar-index">
+                    <button type="button" class="fi-help-arrow" data-help-column="index" aria-expanded="true" aria-controls="fi-help-index" data-name="{{ __('filament-help::help.article.name_index') }}" title="{{ __('filament-help::help.article.close', ['name' => __('filament-help::help.article.name_index')]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => __('filament-help::help.article.name_index')]) }}">
+                        @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-open'])
+                        @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-closed'])
+                    </button>
+                </div>
+            @endif
+
+            <div class="fi-help-toolbar-main">
+                @if (! $lesson)
+                    <div class="fi-help-actions">
+                        <button type="button" class="fi-help-act" data-help-act="link">
+                            <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'link'])</span>
+                            <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
+                            <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.copy_link') }}</span>
+                        </button>
+                        <button type="button" class="fi-help-act" data-help-act="share">
+                            <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'share'])</span>
+                            <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
+                            <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.share') }}</span>
+                        </button>
+                        <div class="fi-help-menu-wrap">
+                            <button type="button" class="fi-help-act" data-help-act="download" aria-haspopup="menu" aria-expanded="false">
+                                <span data-help-icon="idle">@include('filament-help::doc-icon', ['name' => 'download'])</span>
+                                <span data-help-icon="done" hidden>@include('filament-help::doc-icon', ['name' => 'check'])</span>
+                                <span class="fi-help-act-label" data-label>{{ __('filament-help::help.article.download') }}</span>
+                                @include('filament-help::doc-icon', ['name' => 'chevron-down', 'class' => 'fi-help-act-caret'])
+                            </button>
+                            <div class="fi-help-menu" role="menu" data-help-menu hidden>
+                                <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="pdf">
+                                    @include('filament-help::doc-icon', ['name' => 'file-text'])
+                                    <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.pdf') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.pdf_help') }}</span></span>
+                                </button>
+                                @if ($isPublic)
+                                    <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="markdown">
+                                        @include('filament-help::doc-icon', ['name' => 'file-down'])
+                                        <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.markdown') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.markdown_help') }}</span></span>
+                                    </button>
+                                    <button type="button" role="menuitem" class="fi-help-menu-item" data-help-opt="text">
+                                        @include('filament-help::doc-icon', ['name' => 'clipboard-copy'])
+                                        <span><span class="fi-help-menu-title">{{ __('filament-help::help.article.copy_text') }}</span><span class="fi-help-menu-help">{{ __('filament-help::help.article.copy_text_help') }}</span></span>
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                <span class="fi-help-toolbar-aside">
+                    <button type="button" class="fi-help-arrow" data-help-column="aside" aria-expanded="true" aria-controls="fi-help-aside" data-name="{{ $asideName }}" title="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}">
+                        @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-open'])
+                        @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-closed'])
+                    </button>
+                </span>
+            </div>
+
             @if ($hasIndex)
                 <aside id="fi-help-index" class="fi-help-index">
                     <div class="fi-help-sticky fi-help-index-in">
