@@ -10,6 +10,7 @@ use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\Http\Controllers\AssetController;
 use Filament\Help\Http\Controllers\MarkdownController;
 use Filament\Help\Http\Controllers\ProgressController;
+use Filament\Help\Http\Controllers\RecordLoginController;
 use Filament\Help\Http\Controllers\SearchController;
 use Filament\Help\Http\Controllers\VideoController;
 use Filament\Help\Http\Controllers\VoteController;
@@ -444,6 +445,11 @@ class FilamentHelpPlugin implements Plugin
             Route::post('help-api/progress', [ProgressController::class, 'store'])->name('help-api.progress.store');
             Route::post('help-api/votes', [VoteController::class, 'store'])->middleware('throttle:30,1')->name('help-api.votes.store');
             Route::get('help-api/markdown/{path}', MarkdownController::class)->where('path', '.+')->name('help-api.markdown');
+        });
+
+        // help:record signs its browser in here (signed, one use, never in production).
+        $panel->routes(function (Panel $panel): void {
+            Route::get('help-api/record-login/{user}', RecordLoginController::class)->name('help-api.record-login');
         });
 
         $panel->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => $this->renderHead());

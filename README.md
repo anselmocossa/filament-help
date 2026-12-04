@@ -258,6 +258,39 @@ do not remember anything.
 `articleUrl()` applies to lessons too: a string base or a Closure sends the cards, the "Next" button and the
 course path to your own help site (for TED, help.ted.co.mz), and the lesson page of the plugin is not used.
 
+### Recording lessons with `help:record`
+
+A lesson can carry its own script. `help:record` plays it in a headless browser on the running app, records the
+screen, saves the `.mp4` on the video disk at the lesson's `video` path and writes `duracao` back to the `.md`.
+When a screen changes, record again: the lesson always shows the screen the customer has.
+
+```yaml
+record:
+  - open: /shop/customers                                     # a path of the panel
+  - click: { button: Criar customer }                          # a button or link, by its label
+  - type: { target: shop.customers.form.name, text: Ana Exemplo }   # a help tag: the field of that tag
+  - type: { target: { selector: ".fi-ta input[type=search]" }, text: Ana }
+  - click: shop.customers.actions.create                       # a help tag
+  - wait: 2                                                    # seconds, up to 30
+```
+
+A target is a help tag (the `data-help` the plugin draws), or `{ button: ... }`, `{ text: ... }` or
+`{ selector: ... }`. Before each click and each typing the element gets a short green ring, so the viewer sees
+where it happens. The recording starts on the first page that loads, at 1280x720, with no sound.
+
+```bash
+php artisan help:record aulas/clientes/registar-cliente --user=demo@example.com --url=http://localhost:8000
+php artisan help:record --all --user=demo@example.com      # every lesson with a record: list
+```
+
+- Run it on a local or QA copy of the app, with a test account (`--user`, email or id) and its data. It refuses to
+  run in production, and so does the sign-in route it uses: a signed URL, valid for 10 minutes and good for one
+  use, so the command never handles a password.
+- It needs Node, Playwright (`npm i -D playwright && npx playwright install chromium`) and ffmpeg. Options:
+  `--node`, `--ffmpeg`, `--chromium` (a Chromium of your own), `--panel`; `FILAMENT_HELP_PLAYWRIGHT` may point to a
+  Playwright package outside the project.
+- The customer sees none of this: only the finished video in the Learning tab.
+
 `help:check` warns when the video of a lesson is missing on the disk and fails on a `video` that is not a
 relative path, a lesson with no `video`, or a course page that is not a lesson.
 
@@ -266,6 +299,7 @@ relative path, a lesson with no `video`, or a course page that is not a lesson.
 ```bash
 php artisan help:check --panel=admin   # exit code 1 on errors
 php artisan help:manifest              # the tags the panel has drawn, as JSON
+php artisan help:record --all --user=demo@example.com   # record the lesson videos (see Lessons)
 ```
 
 - Errors: a `screens`/`screen` that does not exist, the same tag with text in two files, invalid YAML, an invalid

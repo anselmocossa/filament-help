@@ -6,8 +6,16 @@ acesso: publico
 actualizado: 2026-12-04
 formato: aula
 video: clientes/registar-cliente.mp4
-duracao: "0:11"
+duracao: "0:15"
 screens: [demo.shop.customers.create]
+record:
+  - open: /shop/customers
+  - click: { button: Criar customer }
+  - type: { target: demo.shop.customers.form.name, text: Ana Exemplo }
+  - type: { target: demo.shop.customers.form.email, text: ana.exemplo@example.com }
+  - type: { target: demo.shop.customers.form.phone, text: "+258 84 000 0001" }
+  - click: { button: Criar }
+  - wait: 2
 ---
 
 ## Passo a passo

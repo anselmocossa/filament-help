@@ -6,8 +6,12 @@ acesso: publico
 actualizado: 2026-12-04
 formato: aula
 video: clientes/procurar-cliente.mp4
-duracao: "0:06"
+duracao: "0:07"
 screens: [demo.shop.customers.index, demo.shop.customers.create]
+record:
+  - open: /shop/customers
+  - type: { target: { selector: ".fi-ta input[type=search]" }, text: Maria }
+  - wait: 3
 ---
 
 ## Passo a passo

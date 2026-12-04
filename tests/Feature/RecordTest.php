@@ -1,0 +1,183 @@
+<?php
+
+use Filament\Facades\Filament;
+use Filament\Help\FilamentHelpPlugin;
+use Filament\Help\Sources\LocalSource;
+use Filament\Help\Support\Recorder;
+use Filament\Help\Support\RecordPlan;
+use Filament\Help\Tests\Support\TestUser;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+
+function recordPlugin(): FilamentHelpPlugin
+{
+    return Filament::getPanel('admin')->getPlugin(FilamentHelpPlugin::ID);
+}
+
+/**
+ * A copy of the fixtures with one lesson that has a record: list, so the command can write to it.
+ */
+function recordFolder(): string
+{
+    $folder = sys_get_temp_dir().'/filament-help-record-'.bin2hex(random_bytes(4));
+    File::copyDirectory(__DIR__.'/../fixtures/help', $folder);
+    file_put_contents($folder.'/aulas/primeiros-passos/abrir.md', <<<'MD'
+---
+title: Abrir a caixa
+description: "Escolha a caixa e abra a sessão para começar a vender."
+formato: aula
+video: primeiros-passos/abrir.mp4
+duracao: "1:03"
+record:
+  - open: /products/create
+  - type: { target: admin.products.form.name, text: Caneta azul }
+  - click: { button: Criar }
+  - wait: 2
+---
+
+## Passo a passo
+MD);
+
+    return $folder;
+}
+
+class FakeRecorder extends Recorder
+{
+    /** @var array<int, array<string, mixed>> */
+    public array $plans = [];
+
+    public function record(array $plan): array
+    {
+        $this->plans[] = $plan;
+        $file = tempnam(sys_get_temp_dir(), 'fh').'.mp4';
+        file_put_contents($file, 'MP4');
+
+        return ['file' => $file, 'seconds' => 11.48];
+    }
+}
+
+afterEach(fn () => recordPlugin()->source(LocalSource::make(__DIR__.'/../fixtures/help')));
+
+// The script in the .md
+
+it('reads the record: steps of a lesson', function () {
+    $plan = RecordPlan::fromHeader([
+        ['open' => '/shop/customers'],
+        ['click' => 'demo.shop.customers.actions.create'],
+        ['type' => ['target' => 'demo.shop.customers.form.name', 'text' => 'Maria Exemplo']],
+        ['click' => ['button' => 'Criar']],
+        ['type' => ['target' => ['selector' => '.fi-ta input[type=search]'], 'text' => 'Maria']],
+        ['wait' => 2],
+    ]);
+
+    expect($plan->steps)->toBe([
+        ['action' => 'open', 'path' => '/shop/customers'],
+        ['action' => 'click', 'target' => ['kind' => 'tag', 'value' => 'demo.shop.customers.actions.create']],
+        ['action' => 'type', 'target' => ['kind' => 'tag', 'value' => 'demo.shop.customers.form.name'], 'text' => 'Maria Exemplo'],
+        ['action' => 'click', 'target' => ['kind' => 'button', 'value' => 'Criar']],
+        ['action' => 'type', 'target' => ['kind' => 'selector', 'value' => '.fi-ta input[type=search]'], 'text' => 'Maria'],
+        ['action' => 'wait', 'seconds' => 2.0],
+    ]);
+});
+
+it('says which step is wrong', function (mixed $record, string $message) {
+    expect(fn () => RecordPlan::fromHeader($record))->toThrow(InvalidArgumentException::class, $message);
+})->with([
+    'no list' => [null, 'no `record:` list'],
+    'unknown action' => [[['press' => 'x']], 'Step 1: unknown action [press]'],
+    'open off the panel' => [[['open' => 'https://example.com']], 'Step 1: `open`'],
+    'type without text' => [[['open' => '/a'], ['type' => ['target' => 'a.b']]], 'Step 2: `type`'],
+    'long wait' => [[['wait' => 60]], 'Step 1: `wait`'],
+    'two actions' => [[['open' => '/a', 'wait' => 1]], 'Step 1: write one action'],
+]);
+
+it('writes the duration in the header and leaves the rest of the file alone', function () {
+    $raw = "---\ntitle: A\nduracao: \"1:03\"\n---\n\nTexto\n";
+
+    expect(RecordPlan::duration(11.48))->toBe('0:11')
+        ->and(RecordPlan::duration(75))->toBe('1:15')
+        ->and(RecordPlan::writeDuration($raw, '0:11'))->toBe("---\ntitle: A\nduracao: \"0:11\"\n---\n\nTexto\n")
+        ->and(RecordPlan::writeDuration("---\ntitle: A\n---\nTexto", '0:11'))->toBe("---\ntitle: A\nduracao: \"0:11\"\n---\nTexto");
+});
+
+// The command
+
+it('records a lesson, saves the video on the disk and writes the duration', function () {
+    Storage::fake('aulas');
+    $folder = recordFolder();
+    recordPlugin()->source(LocalSource::make($folder));
+    $user = TestUser::query()->create(['name' => 'Gravador', 'email' => 'gravador@example.com']);
+    $recorder = new FakeRecorder;
+    app()->instance(Recorder::class, $recorder);
+
+    $this->artisan('help:record', ['lessons' => ['aulas/primeiros-passos/abrir'], '--user' => 'gravador@example.com', '--url' => 'http://localhost:8095'])
+        ->assertSuccessful();
+
+    Storage::disk('aulas')->assertExists('primeiros-passos/abrir.mp4');
+
+    expect(file_get_contents($folder.'/aulas/primeiros-passos/abrir.md'))->toContain('duracao: "0:11"')
+        ->and($recorder->plans)->toHaveCount(1)
+        ->and($recorder->plans[0]['base'])->toBe('http://localhost:8095/admin')
+        ->and($recorder->plans[0]['login'])->toStartWith('http://localhost:8095/admin/help-api/record-login/'.$user->id.'?')
+        ->and($recorder->plans[0]['login'])->toContain('signature=')
+        ->and($recorder->plans[0]['steps'][1])->toBe(['action' => 'type', 'target' => ['kind' => 'tag', 'value' => 'admin.products.form.name'], 'text' => 'Caneta azul']);
+});
+
+it('records every lesson with a record: list with --all', function () {
+    Storage::fake('aulas');
+    recordPlugin()->source(LocalSource::make(recordFolder()));
+    TestUser::query()->create(['email' => 'gravador@example.com']);
+    $recorder = new FakeRecorder;
+    app()->instance(Recorder::class, $recorder);
+
+    $this->artisan('help:record', ['--all' => true, '--user' => 'gravador@example.com'])->assertSuccessful();
+
+    expect($recorder->plans)->toHaveCount(1);
+});
+
+it('asks for the account and refuses an unknown one', function () {
+    $this->artisan('help:record', ['--all' => true])->assertFailed();
+    $this->artisan('help:record', ['--all' => true, '--user' => 'ninguem@example.com'])->assertFailed();
+});
+
+it('fails on a lesson without a record: list', function () {
+    Storage::fake('aulas');
+    TestUser::query()->create(['email' => 'gravador@example.com']);
+    app()->instance(Recorder::class, new FakeRecorder);
+
+    $this->artisan('help:record', ['lessons' => ['aulas/primeiros-passos/vender.md'], '--user' => 'gravador@example.com'])
+        ->expectsOutputToContain('no `record:` list')
+        ->assertFailed();
+});
+
+it('does not run in production', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->artisan('help:record', ['--all' => true, '--user' => '1'])->assertFailed();
+});
+
+// The sign-in of the recorder
+
+it('signs the recorder in once with a signed URL', function () {
+    $user = TestUser::query()->create(['email' => 'gravador@example.com']);
+    $url = URL::temporarySignedRoute('filament.admin.help-api.record-login', now()->addMinutes(10), ['user' => $user->id, 'nonce' => 'abc123']);
+
+    $this->get($url)->assertRedirect();
+    $this->assertAuthenticatedAs($user);
+
+    auth()->logout();
+    $this->get($url)->assertForbidden();
+});
+
+it('refuses an unsigned URL and answers 404 in production', function () {
+    $user = TestUser::query()->create(['email' => 'gravador@example.com']);
+
+    $this->get('/admin/help-api/record-login/'.$user->id.'?nonce=x')->assertForbidden();
+
+    app()->detectEnvironment(fn () => 'production');
+    $url = URL::temporarySignedRoute('filament.admin.help-api.record-login', now()->addMinutes(10), ['user' => $user->id, 'nonce' => 'def456']);
+
+    $this->get($url)->assertNotFound();
+    $this->assertGuest();
+});

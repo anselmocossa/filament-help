@@ -4,6 +4,16 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `help:record`: records lesson videos from a `record:` list in the lesson `.md` (open, click, type, wait; targets
+  by help tag, button label, text or CSS selector). Runs a headless Playwright browser on the running app, cuts and
+  converts with ffmpeg, saves the `.mp4` on the video disk and writes `duracao` back. Signs in through a signed,
+  one-use URL; refuses to run in production.
+- The example lessons carry their `record:` script and were recorded with the command.
+
 ## [1.0.1] - 2026-12-04
 
 ### Changed
