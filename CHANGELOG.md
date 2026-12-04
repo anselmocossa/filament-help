@@ -4,6 +4,16 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-04
+
+### Fixed
+
+- Dark mode: the search box of **Help topics** is dark like the panel, instead of a light grey block.
+- Dark mode: the lines of the panel, the borders of the tour buttons and the muted texts no longer turn white in
+  panels whose theme lightens the middle greys (`--gray-500` to `--gray-700`). The plugin now derives them from
+  `--gray-800`.
+- The **End** button of the tour is a plain text link in both modes, with no border or fill.
+
 ## [1.2.1] - 2026-12-04
 
 ### Documentation

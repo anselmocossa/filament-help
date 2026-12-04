@@ -29,8 +29,9 @@
     --fh-dot-800: var(--fh-accent-800);
     --fh-dot-900: var(--fh-accent-900);
     --fh-dot-950: var(--fh-accent-950);
-    --fh-panel-700: var(--gray-700);
     --fh-panel-800: var(--gray-800);
+    --fh-panel-700: color-mix(in oklab, var(--gray-800), white 10%);
+    --fh-dark-border: color-mix(in oklab, var(--gray-800), white 20%);
     --fh-panel-900: var(--gray-900);
     --fh-panel-950: var(--gray-950);
 }
@@ -558,7 +559,7 @@ html[data-fi-help='collapsed'] body {
 }
 
 :is(.dark) .fi-help-popover {
-    border-color: var(--gray-700);
+    border-color: var(--fh-panel-700);
     background-color: var(--gray-800);
     color: var(--gray-50);
 }
@@ -624,11 +625,11 @@ html[data-fi-help='collapsed'] body {
 }
 
 :is(.dark) .fi-help-button {
-    border-color: var(--gray-600);
+    border-color: var(--fh-dark-border);
 }
 
 :is(.dark) .fi-help-button:hover:not(:disabled) {
-    background-color: var(--gray-700);
+    background-color: var(--fh-panel-700);
 }
 
 .fi-help-button-primary {
@@ -711,10 +712,10 @@ html[data-fi-help='collapsed'] body {
     --fh-link: var(--gray-200);
     --fh-line: color-mix(in oklab, var(--gray-50) 10%, transparent);
     --fh-line-soft: var(--gray-800);
-    --fh-line-strong: var(--gray-700);
+    --fh-line-strong: var(--fh-panel-700);
     --fh-active: var(--gray-800);
     --fh-hover: var(--gray-900);
-    --fh-hover-strong: var(--gray-700);
+    --fh-hover-strong: var(--fh-panel-700);
     --fh-code: var(--gray-800);
     --fh-surface: var(--gray-900);
     --fh-halo: var(--gray-950);
@@ -1896,7 +1897,7 @@ html[data-fi-help='collapsed'] body {
         --fh-fg: var(--gray-900);
         --fh-heading: var(--gray-950);
         --fh-body: var(--gray-800);
-        --fh-muted: var(--gray-500);
+        --fh-muted: var(--gray-400);
         --fh-line: var(--gray-200);
         --fh-line-strong: var(--gray-300);
         --fh-code: var(--gray-100);
@@ -2031,13 +2032,13 @@ html[data-fi-help='collapsed'] body {
 }
 
 :is(.dark) .fi-help-button {
-    border-color: var(--gray-600);
+    border-color: var(--fh-dark-border);
     background-color: var(--gray-800);
     color: var(--gray-50);
 }
 
 :is(.dark) .fi-help-button:hover {
-    background-color: var(--gray-700);
+    background-color: var(--fh-panel-700);
 }
 
 :is(.dark) .fi-help-button-primary {
@@ -2136,7 +2137,7 @@ html[data-fi-help='collapsed'] body {
 }
 
 :is(.dark) .fi-help-path-mark {
-    border-color: var(--gray-600);
+    border-color: var(--fh-dark-border);
     color: var(--gray-300);
 }
 
@@ -2204,10 +2205,47 @@ html[data-fi-help='collapsed'] body {
 }
 
 :is(.dark) .fi-help-path-note {
-    border-color: var(--gray-700);
+    border-color: var(--fh-panel-700);
     color: var(--gray-300);
 }
 
 :is(.dark) .fi-help-path-note strong {
+    color: var(--gray-50);
+}
+
+/* Dark theme: the search box takes the panel's colours instead of a light grey block */
+:is(.dark) .fi-help-search {
+    border-color: var(--fh-panel-700);
+    background-color: var(--fh-panel-800);
+    color: var(--gray-50);
+}
+
+:is(.dark) .fi-help-search::placeholder {
+    color: var(--gray-400);
+}
+
+:is(.dark) .fi-help-search:focus {
+    border-color: var(--fh-accent-500);
+}
+
+/* "End" in the tour is a text link in both themes: no border, no fill */
+.fi-help-popover .fi-help-button.fi-help-button-link,
+:is(.dark) .fi-help-popover .fi-help-button.fi-help-button-link {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--gray-500);
+}
+
+.fi-help-popover .fi-help-button.fi-help-button-link:hover {
+    background-color: transparent;
+    color: var(--gray-900);
+    text-decoration: underline;
+}
+
+:is(.dark) .fi-help-popover .fi-help-button.fi-help-button-link {
+    color: var(--gray-400);
+}
+
+:is(.dark) .fi-help-popover .fi-help-button.fi-help-button-link:hover {
     color: var(--gray-50);
 }
