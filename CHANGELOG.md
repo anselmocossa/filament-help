@@ -4,6 +4,15 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-04
+
+### Added
+
+- Example lesson "Do cliente à encomenda": one `record:` list that goes through three resources (creates a
+  customer, a product and an order for them), with its recorded video.
+- README: an animated example of a recorded lesson and the complete `.md` of the three-resource lesson, with how to
+  drive a Filament select from `record:`.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
