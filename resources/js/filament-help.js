@@ -236,6 +236,141 @@
 
         state.query = '';
         applyUi();
+        initLessons();
+    }
+
+    /*
+     * The lesson page: the video player saves the progress at every 10 % milestone and at the end;
+     * "Mark as watched" saves at once. The server only lets the percentage go up.
+     */
+    function initLessons() {
+        $$('[data-help-lesson]').forEach(function (root) {
+            if (root.getAttribute('data-help-ready')) {
+                return;
+            }
+
+            root.setAttribute('data-help-ready', '1');
+
+            var config;
+
+            try {
+                config = JSON.parse(root.getAttribute('data-help-lesson-config') || '{}');
+            } catch (error) {
+                return;
+            }
+
+            var video = $('[data-help-video]', root);
+            var errorNode = $('[data-help-video-error]', root);
+            var statusNode = $('[data-help-lesson-status]', root);
+            var badge = $('[data-help-seen-badge]', root);
+            var mark = $('[data-help-mark]', root);
+            var sent = config.percentage || 0;
+            var current = { percentage: config.percentage || 0, seen: !!config.seen };
+
+            function render() {
+                var label = config.duration || '';
+
+                if (current.percentage > 0 && !current.seen) {
+                    label += (label ? ' \u00b7 ' : '') + String(config.labels.watched).replace(':percentage', current.percentage);
+                }
+
+                if (statusNode) {
+                    statusNode.textContent = label;
+                }
+
+                if (badge) {
+                    badge.hidden = !current.seen;
+                }
+
+                if (mark) {
+                    mark.hidden = current.seen;
+                }
+
+                if (current.seen) {
+                    var item = document.querySelector('[data-help-path-item="' + (window.CSS && CSS.escape ? CSS.escape(config.path) : config.path) + '"]');
+
+                    if (item) {
+                        item.classList.add('is-seen');
+                    }
+                }
+
+                var total = $$('[data-help-path-item]').length;
+                var counter = $('[data-help-path-count]');
+
+                if (counter) {
+                    counter.textContent = String(config.labels.count)
+                        .replace(':seen', $$('[data-help-path-item].is-seen').length)
+                        .replace(':total', total);
+                }
+            }
+
+            function save(percentage, seen) {
+                var token = document.querySelector('meta[name="csrf-token"]');
+                var body = { path: config.path, percentage: Math.max(0, Math.min(100, Math.round(percentage))) };
+
+                if (seen) {
+                    body.seen = true;
+                }
+
+                return fetch(config.saveUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': token ? token.getAttribute('content') : '',
+                    },
+                    body: JSON.stringify(body),
+                })
+                    .then(function (response) {
+                        return response.ok ? response.json() : null;
+                    })
+                    .then(function (result) {
+                        if (result) {
+                            current = result;
+                            render();
+                        }
+                    })
+                    .catch(function () {});
+            }
+
+            if (video) {
+                video.addEventListener('timeupdate', function () {
+                    if (!video.duration) {
+                        return;
+                    }
+
+                    var milestone = Math.floor((video.currentTime / video.duration) * 100 / 10) * 10;
+
+                    if (milestone > sent) {
+                        sent = milestone;
+                        save(milestone, false);
+                    }
+                });
+
+                video.addEventListener('ended', function () {
+                    sent = 100;
+                    save(100, false);
+                });
+
+                video.addEventListener('error', function () {
+                    video.hidden = true;
+
+                    if (errorNode) {
+                        errorNode.hidden = false;
+                    }
+                });
+            }
+
+            if (mark) {
+                mark.addEventListener('click', function () {
+                    save(Math.max(current.percentage, sent), true);
+                });
+            }
+
+            render();
+        });
     }
 
     function cleanup() {

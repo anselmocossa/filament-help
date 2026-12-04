@@ -2,6 +2,8 @@
     $article = $this->getArticle();
     $rendered = $this->getRendered();
     $related = $this->getRelated();
+    $lesson = $this->getLesson();
+    $data = $lesson ? $this->getLessonData() : null;
 @endphp
 
 <x-filament-panels::page>
@@ -15,6 +17,10 @@
                 <p class="fi-help-article-lead">{{ $article->description }}</p>
             @endif
 
+            @if ($lesson)
+                @include('filament-help::pages.lesson-player', ['lesson' => $lesson, 'data' => $data])
+            @endif
+
             <div class="fi-help-prose">{{ $rendered['html'] }}</div>
 
             <p class="fi-help-article-back">
@@ -23,6 +29,10 @@
         </article>
 
         <aside class="fi-help-article-side">
+            @if ($lesson)
+                @include('filament-help::pages.lesson-path', ['lesson' => $lesson, 'data' => $data])
+            @endif
+
             @if (count($rendered['toc']))
                 <nav aria-label="{{ __('filament-help::help.article.on_this_page') }}">
                     <h2 class="fi-help-section-title">{{ __('filament-help::help.article.on_this_page') }}</h2>

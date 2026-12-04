@@ -66,6 +66,30 @@
                             </li>
                         @endforeach
 
+                        @foreach ($lessons as $item)
+                            <li class="fi-help-card" data-help-card data-help-lesson-card>
+                                <a
+                                    class="fi-help-card-main"
+                                    href="{{ $item['url'] }}"
+                                    @if ($item['external']) target="_blank" rel="noopener" @else wire:navigate @endif
+                                >
+                                    <span class="fi-help-card-title">@include('filament-help::icon', ['name' => 'play'])<span>{{ $item['title'] }}</span></span>
+                                    @if (filled($item['description']))
+                                        <span class="fi-help-card-text">{{ $item['description'] }}</span>
+                                    @endif
+                                </a>
+                                <span class="fi-help-card-meta">
+                                    @if (filled($item['duration']))
+                                        <span data-help-lesson-duration>{{ $item['duration'] }}</span>
+                                    @endif
+                                    @if ($item['seen'])
+                                        <span class="fi-help-card-seen" data-help-lesson-seen title="{{ __('filament-help::help.lesson.seen') }}">@include('filament-help::icon', ['name' => 'check'])<span class="fi-help-sr">{{ __('filament-help::help.lesson.seen') }}</span></span>
+                                    @endif
+                                </span>
+                                <a class="fi-help-card-share" href="{{ $share($item['title'], $item['url']) }}" aria-label="{{ __('filament-help::help.panel.share') }}" title="{{ __('filament-help::help.panel.share') }}">@include('filament-help::icon', ['name' => 'envelope'])</a>
+                            </li>
+                        @endforeach
+
                         @foreach ($articles as $item)
                             <li class="fi-help-card" data-help-card>
                                 <a

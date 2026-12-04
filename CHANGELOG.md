@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Video lessons ("aulas"), in the format of the TED Help centre: `.md` files with `formato: aula`, `video`,
+  `duracao`, `modulo`, `acesso` and optional `screens`, grouped in courses by a `meta.json` with `pages`.
+  Cards in the Learning tab (play icon, title, description, duration, a check once watched) in course order, for the
+  screens they name and the screens of the same `modulo`.
+- The lesson page inside the panel, on the same route as the articles: a 16:9 player, "Mark as watched" or the
+  "Watched" badge, "Next", the body in markdown and the course path ("Percurso") with "N of M watched".
+- `videoDisk()` and `videoUrl()` (a base URL or a Closure). Without `videoUrl()` the video is served from the disk on
+  a temporary signed route (redirect when the disk signs its own URLs, otherwise streamed with `Accept-Ranges`),
+  confined to the disk.
+- Progress per user: the migration `filament_help_lesson_progress` (loaded and publishable), the routes
+  `help-api/progress` (read and save), a save at every 10 % milestone and at the end, and "Mark as watched".
+- `help:check` warns about a lesson video missing on the disk and fails on an invalid lesson.
+- `articleUrl()` applies to lessons too.
 - `articleUrl()` is optional and takes a base URL string (the article path without `.md` is added to it), a
   Closure, or null; without it articles open in the plugin's own page inside the panel.
 - Help inside Filament v4 and v5 panels, read from `.md` files: `FilamentHelpPlugin::make()` with `product()`,

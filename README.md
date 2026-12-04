@@ -30,6 +30,16 @@ the callout on the field, and the other way round.*
 ![Article](art/article.png)
 *An article inside the panel, with the table of contents and related articles.*
 
+![Lessons in the Learning tab](art/lessons-learning.png)
+*Learning tab with video lessons: a play icon, title, description, duration and a check once watched.*
+
+![Lesson page](art/lesson-seen.png)
+*A lesson inside the panel: the player, "Mark as watched" or the "Watched" badge, "Next", and the course path on the
+side with the progress.*
+
+![Lesson page, dark mode](art/lesson-dark.png)
+*The same page in dark mode: only Filament colour variables are used.*
+
 ## How the panel works
 
 - **Topbar `?`**: a plain outline icon button, like the other topbar icon buttons. It opens and closes the panel.
@@ -71,6 +81,8 @@ FilamentHelpPlugin::make()
     ->source(LocalSource::make($folder)->name('Help'))   // where the .md files are
     ->articleUrl('https://help.example.com/store')        // optional: open articles on your help site
     ->visibleUsing(fn (Article $a, $user) => true)       // who sees each article
+    ->videoDisk('aulas')                                 // disk with the lesson videos; default 'aulas'
+    ->videoUrl('https://cdn.example.com/aulas')           // optional: string base URL or Closure(Lesson): ?string
     ->learningCenterUrl('https://learn.example.com')     // "Learning center" button; null or omitted hides it
     ->communityUrl(fn () => 'https://community.example.com') // "Community" button; string, Closure or null
     ->helpMode()                                         // the ? dots; on by default
@@ -150,6 +162,60 @@ steps:
 Images next to an article (`![x](img/form.png)`) and links to other articles (`[x](stock.md)`) are resolved
 against the folder of the article and rewritten to the routes of the plugin.
 
+## Lessons (video)
+
+Video lessons ("aulas") are `.md` files with `formato: aula`, the same format as the TED Help centre. They show
+in the Learning tab and open in the same page as the articles (`/{panel}/help/{path}`), with a player, the body
+in markdown and the course path ("Percurso") on the side.
+
+```yaml
+---
+title: Open the till
+description: One line, shown on the card.
+modulo: Sales                 # shows on the screens whose articles have the same module
+acesso: publico               # same rule as articles (visibleUsing())
+formato: aula                 # makes it a lesson
+video: sales/open-the-till.mp4   # path on the video disk: relative, no `..`
+duracao: "1:03"               # shown on the card and under the player (quote it)
+screens: [store.pos.index]    # optional: also shows on these screens
+---
+
+## Step by step
+
+1. ...
+```
+
+A **course** is a folder with a `meta.json` that has `pages`, the order of its lessons (the file names without
+`.md`). Lessons of the folder that it does not list follow, by path. A `meta.json` without `pages` is not a course.
+
+```json
+{"title": "Start at the POS", "description": "One whole shift.", "pages": ["open-the-till", "sell-and-print"]}
+```
+
+The cards of the Learning tab are in course order: first the lessons that name the screen in `screens`, together
+with those of the same `modulo` as the screen's articles.
+
+**Where the video comes from.** `videoDisk()` names a filesystem disk (default `aulas`) and `video` is a path on it.
+Without `videoUrl()` the plugin serves the file from the disk on a temporary signed route of the panel
+(`/{panel}/help-api/video/{lesson}`, valid for one hour, login required): a disk that can sign its own URLs (S3)
+gets a redirect, a local disk is streamed with `Accept-Ranges` so the player can seek. With `videoUrl()` the
+plugin only builds the URL: a string is a base URL (`https://cdn.example.com/aulas` plus the `video` path), a Closure
+receives the `Lesson` and returns the URL (or null for the signed route).
+
+**Progress.** Run `php artisan migrate`: the plugin loads the migration of the table `filament_help_lesson_progress`
+(user, lesson path, percentage, `seen_at`; one row per user and lesson). To own the migration, publish it with
+`php artisan vendor:publish --tag=filament-help-migrations`; the published one and the loaded one do not clash.
+The player saves at every 10 % milestone and at 100 %; "Mark as watched" saves at once; from 90 % a lesson counts
+as watched. The percentage only goes up. The routes are `GET help-api/progress` (what the user has watched) and
+`POST help-api/progress` (`path`, `percentage`, `seen`). Without the migration the lessons still play, they just
+do not remember anything.
+
+`articleUrl()` applies to lessons too: a string base or a Closure sends the cards, the "Next" button and the
+course path to your own help site (for TED, help.ted.co.mz), and the lesson page of the plugin is not used.
+
+`help:check` warns when the video of a lesson is missing on the disk and fails on a `video` that is not a
+relative path, a lesson with no `video`, or a course page that is not a lesson.
+
 ## Commands
 
 ```bash
@@ -157,8 +223,10 @@ php artisan help:check --panel=admin   # exit code 1 on errors
 php artisan help:manifest              # the tags the panel has drawn, as JSON
 ```
 
-- Errors: a `screens`/`screen` that does not exist, the same tag with text in two files, invalid YAML.
-- Warnings: a hotspot or tour target that is not in the manifest, a screen with no help.
+- Errors: a `screens`/`screen` that does not exist, the same tag with text in two files, invalid YAML, an invalid
+  lesson (see Lessons).
+- Warnings: a hotspot or tour target that is not in the manifest, a screen with no help, a lesson video missing
+  on the disk.
 - The manifest (`storage/app/filament-help/manifest.json`) is written while pages render, only when a new tag
   appears. Open the pages of the panel before relying on the component warnings.
 
@@ -166,7 +234,8 @@ php artisan help:manifest              # the tags the panel has drawn, as JSON
 
 `LocalSource` keeps a cached index and rebuilds it when any file of the folder changes, so an edited `.md` shows
 up with no cache to clear. To use another source, implement `Filament\Help\Contracts\HelpSource`
-(`topicsFor`, `hotspotsFor`, `toursFor`, `article`, `search`).
+(`topicsFor`, `hotspotsFor`, `toursFor`, `article`, `search`); to inspect it with `help:check` and show lessons,
+implement `InspectableSource` (which adds `lessons()` and `lesson()`).
 
 ## Testing
 

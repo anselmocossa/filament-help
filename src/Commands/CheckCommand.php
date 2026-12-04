@@ -8,6 +8,8 @@ use Filament\Help\Support\Manifest;
 use Filament\Help\Support\Screens;
 use Filament\Panel;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class CheckCommand extends Command
 {
@@ -78,6 +80,26 @@ class CheckCommand extends Command
             }
         }
 
+        $disk = Storage::disk($plugin->getVideoDisk());
+
+        foreach ($source->lessons() as $lesson) {
+            foreach ($lesson->screens as $screen) {
+                if (! in_array($screen, $screens, true)) {
+                    $errors[] = "{$lesson->path}: the screen [{$screen}] does not exist.";
+                }
+            }
+
+            try {
+                $exists = $disk->exists((string) $lesson->video);
+            } catch (Throwable $e) {
+                $exists = false;
+            }
+
+            if (! $exists) {
+                $warnings[] = "{$lesson->path}: the video [{$lesson->video}] is missing on the disk [{$plugin->getVideoDisk()}].";
+            }
+        }
+
         foreach ($source->duplicates() as $tag => $files) {
             $errors[] = "The tag [{$tag}] has text in more than one file: ".implode(', ', $files).'.';
         }
@@ -112,6 +134,10 @@ class CheckCommand extends Command
             $covered[] = $tour->screen;
         }
 
+        foreach ($source->lessons() as $lesson) {
+            array_push($covered, ...$lesson->screens);
+        }
+
         foreach ($screens as $screen) {
             if (! in_array($screen, $covered, true)) {
                 $warnings[] = "The screen [{$screen}] has no help.";
@@ -126,7 +152,7 @@ class CheckCommand extends Command
             $this->components->warn($message);
         }
 
-        $this->line(sprintf('  %d screen(s), %d article(s), %d tour(s), %d error(s), %d warning(s).', count($screens), $source->articles()->count(), $source->tours()->count(), count($errors), count($warnings)));
+        $this->line(sprintf('  %d screen(s), %d article(s), %d lesson(s), %d tour(s), %d error(s), %d warning(s).', count($screens), $source->articles()->count(), $source->lessons()->count(), $source->tours()->count(), count($errors), count($warnings)));
 
         return count($errors);
     }

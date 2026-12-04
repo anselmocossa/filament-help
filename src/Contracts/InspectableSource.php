@@ -4,6 +4,7 @@ namespace Filament\Help\Contracts;
 
 use Closure;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\Lesson;
 use Filament\Help\Support\Tour;
 use Illuminate\Support\Collection;
 
@@ -24,6 +25,15 @@ interface InspectableSource extends HelpSource
      * @return Collection<int, Article>
      */
     public function articles(): Collection;
+
+    /**
+     * Every video lesson, whoever may see it, in course order.
+     *
+     * @return Collection<int, Lesson>
+     */
+    public function lessons(): Collection;
+
+    public function lesson(string $path): ?Lesson;
 
     /**
      * @return Collection<int, Tour>

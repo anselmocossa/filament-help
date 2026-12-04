@@ -8,10 +8,13 @@ use Filament\Facades\Filament;
 use Filament\Help\Contracts\HelpSource;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\Http\Controllers\AssetController;
+use Filament\Help\Http\Controllers\ProgressController;
 use Filament\Help\Http\Controllers\SearchController;
+use Filament\Help\Http\Controllers\VideoController;
 use Filament\Help\Pages\HelpArticle;
 use Filament\Help\Sources\LocalSource;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\Lesson;
 use Filament\Help\Support\Payload;
 use Filament\Help\Support\Screens;
 use Filament\Help\Support\Tagger;
@@ -21,6 +24,7 @@ use Filament\Panel;
 use Filament\Support\Facades\FilamentAsset;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -44,6 +48,10 @@ class FilamentHelpPlugin implements Plugin
     protected ?HelpSource $source = null;
 
     protected string|Closure|null $articleUrl = null;
+
+    protected string $videoDisk = 'aulas';
+
+    protected string|Closure|null $videoUrl = null;
 
     protected ?Closure $visibleUsing = null;
 
@@ -117,6 +125,64 @@ class FilamentHelpPlugin implements Plugin
         $this->articleUrl = $url;
 
         return $this;
+    }
+
+    /**
+     * The filesystem disk with the lesson videos: the `video` of a lesson is a path on it.
+     */
+    public function videoDisk(string $disk = 'aulas'): static
+    {
+        $this->videoDisk = $disk;
+
+        return $this;
+    }
+
+    public function getVideoDisk(): string
+    {
+        return $this->videoDisk;
+    }
+
+    /**
+     * Where a lesson video is played from. Optional: without it the plugin serves the file from the
+     * video disk on a temporary signed route of the panel.
+     *
+     * A string is a base URL (a CDN): the `video` path of the lesson is added to it. A Closure
+     * receives the Lesson and returns the full URL, or null to use the signed route.
+     *
+     * @param  string|Closure(Lesson): ?string|null  $url
+     */
+    public function videoUrl(string|Closure|null $url): static
+    {
+        $this->videoUrl = $url;
+
+        return $this;
+    }
+
+    /**
+     * The URL the player of a lesson loads the video from.
+     */
+    public function videoLink(Lesson $lesson): ?string
+    {
+        if ($lesson->video === null) {
+            return null;
+        }
+
+        $custom = match (true) {
+            $this->videoUrl instanceof Closure => ($this->videoUrl)($lesson),
+            is_string($this->videoUrl) && filled($this->videoUrl) => rtrim($this->videoUrl, '/').'/'.implode('/', array_map('rawurlencode', explode('/', $lesson->video))),
+            default => null,
+        };
+
+        if (filled($custom)) {
+            return (string) $custom;
+        }
+
+        return URL::temporarySignedRoute(
+            'filament.'.$this->panelId.'.help-api.video',
+            now()->addHour(),
+            ['path' => $lesson->path],
+            absolute: false,
+        );
     }
 
     /**
@@ -244,6 +310,9 @@ class FilamentHelpPlugin implements Plugin
         $panel->authenticatedRoutes(function (Panel $panel): void {
             Route::get('help-api/search', SearchController::class)->name('help-api.search');
             Route::get('help-api/asset/{path}', AssetController::class)->where('path', '.+')->name('help-api.asset');
+            Route::get('help-api/video/{path}', VideoController::class)->where('path', '.+')->middleware('signed:relative')->name('help-api.video');
+            Route::get('help-api/progress', [ProgressController::class, 'show'])->name('help-api.progress');
+            Route::post('help-api/progress', [ProgressController::class, 'store'])->name('help-api.progress.store');
         });
 
         $panel->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => $this->renderHead());

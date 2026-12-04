@@ -7,6 +7,7 @@ use Filament\Facades\Filament;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\Support\Article;
 use Filament\Help\Support\Frontmatter;
+use Filament\Help\Support\Lesson;
 use Filament\Help\Support\SafePath;
 use Filament\Help\Support\Tour;
 use Illuminate\Support\Collection;
@@ -115,15 +116,38 @@ class LocalSource implements InspectableSource
     public function article(string $path): ?Article
     {
         $path = SafePath::clean($path);
-        $data = $path === null ? null : ($this->index()['articles'][$path] ?? null);
+        $index = $this->index();
+        $data = $path === null ? null : ($index['articles'][$path] ?? null);
 
         if ($data === null) {
-            return null;
+            return $this->lesson((string) $path);
         }
 
         $article = Article::fromArray($data);
 
         return $this->canSee($article) ? $article : null;
+    }
+
+    public function lesson(string $path): ?Lesson
+    {
+        $path = SafePath::clean($path);
+        $data = $path === null ? null : ($this->index()['lessons'][$path] ?? null);
+
+        if ($data === null) {
+            return null;
+        }
+
+        $lesson = Lesson::fromArray($data);
+
+        return $this->canSee($lesson) ? $lesson : null;
+    }
+
+    public function lessons(): Collection
+    {
+        return collect($this->index()['lessons'])
+            ->map(fn (array $lesson): Lesson => Lesson::fromArray($lesson))
+            ->sort(fn (Lesson $a, Lesson $b): int => [$a->course['id'] ?? "\u{10FFFF}", $a->position, $a->path] <=> [$b->course['id'] ?? "\u{10FFFF}", $b->position, $b->path])
+            ->values();
     }
 
     public function search(string $query): Collection
@@ -240,7 +264,7 @@ class LocalSource implements InspectableSource
     }
 
     /**
-     * @return array{articles: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
+     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
      */
     protected function index(): array
     {
@@ -293,7 +317,7 @@ class LocalSource implements InspectableSource
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && strtolower($file->getExtension()) === 'md') {
+            if ($file->isFile() && (strtolower($file->getExtension()) === 'md' || $file->getFilename() === 'meta.json')) {
                 $files[] = $file;
             }
         }
@@ -304,16 +328,22 @@ class LocalSource implements InspectableSource
     }
 
     /**
-     * @return array{articles: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
+     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
      */
     protected function build(): array
     {
         $root = rtrim(str_replace('\\', '/', (string) realpath($this->path)), '/');
-        $index = ['articles' => [], 'tours' => [], 'hotspots' => [], 'duplicates' => [], 'errors' => []];
+        $index = ['articles' => [], 'lessons' => [], 'courses' => [], 'tours' => [], 'hotspots' => [], 'duplicates' => [], 'errors' => []];
         $definitions = [];
 
         foreach ($this->files() as $file) {
             $path = ltrim(Str::after(str_replace('\\', '/', (string) $file->getRealPath()), $root), '/');
+
+            if ($file->getFilename() === 'meta.json') {
+                $this->addCourse($index, $path, (string) file_get_contents($file->getPathname()));
+
+                continue;
+            }
 
             try {
                 [$meta, $body] = Frontmatter::parse((string) file_get_contents($file->getPathname()));
@@ -325,6 +355,12 @@ class LocalSource implements InspectableSource
 
             if (($meta['tipo'] ?? null) === 'visita') {
                 $this->addTour($index, $path, $meta);
+
+                continue;
+            }
+
+            if (($meta['formato'] ?? null) === 'aula') {
+                $this->addLesson($index, $path, $meta, $body);
 
                 continue;
             }
@@ -364,7 +400,127 @@ class LocalSource implements InspectableSource
             }
         }
 
+        $this->linkCourses($index);
+
         return $index;
+    }
+
+    /**
+     * A lesson is a file with `formato: aula`. It needs no screens: it shows on the screens it names
+     * and on the screens whose articles have the same `modulo`.
+     *
+     * @param  array<string, mixed>  $index
+     * @param  array<string, mixed>  $meta
+     */
+    protected function addLesson(array &$index, string $path, array $meta, string $body): void
+    {
+        $video = is_scalar($meta['video'] ?? null) ? trim((string) $meta['video']) : '';
+
+        if ($video === '') {
+            $index['errors'][] = ['file' => $path, 'message' => 'A lesson needs a `video` (a path on the video disk).'];
+
+            return;
+        }
+
+        $clean = SafePath::clean($video);
+
+        if ($clean === null) {
+            $index['errors'][] = ['file' => $path, 'message' => "`video` must be a relative path with no `..`: {$video}"];
+
+            return;
+        }
+
+        $duration = $meta['duracao'] ?? $meta['duration'] ?? null;
+
+        $index['lessons'][$path] = (new Lesson(
+            path: $path,
+            title: $this->title($meta, $body, $path),
+            description: is_scalar($meta['description'] ?? null) ? trim((string) $meta['description']) : '',
+            body: $body,
+            modulo: is_scalar($meta['modulo'] ?? null) ? (string) $meta['modulo'] : null,
+            acesso: is_scalar($meta['acesso'] ?? null) ? (string) $meta['acesso'] : 'publico',
+            updated: Frontmatter::date($meta['actualizado'] ?? $meta['updated'] ?? null),
+            screens: $this->strings($meta['screens'] ?? []),
+            video: $clean,
+            duration: is_scalar($duration) && trim((string) $duration) !== '' ? trim((string) $duration) : null,
+        ))->toArray();
+    }
+
+    /**
+     * A course is a folder with a `meta.json` that has `pages`: the order of its lessons.
+     *
+     * @param  array<string, mixed>  $index
+     */
+    protected function addCourse(array &$index, string $path, string $json): void
+    {
+        $meta = json_decode($json, true);
+
+        if (! is_array($meta) || ! is_array($meta['pages'] ?? null)) {
+            // A meta.json without `pages` is not a course (it may be for something else).
+            if (! is_array($meta)) {
+                $index['errors'][] = ['file' => $path, 'message' => 'meta.json is not valid JSON.'];
+            }
+
+            return;
+        }
+
+        $directory = dirname($path);
+        $directory = $directory === '.' ? '' : $directory;
+
+        $index['courses'][$directory] = [
+            'id' => $directory,
+            'title' => is_scalar($meta['title'] ?? null) && trim((string) $meta['title']) !== '' ? trim((string) $meta['title']) : Str::headline(basename($directory ?: 'course')),
+            'description' => is_scalar($meta['description'] ?? null) ? trim((string) $meta['description']) : '',
+            'pages' => $this->strings($meta['pages']),
+            'file' => $path,
+        ];
+    }
+
+    /**
+     * Gives each lesson its course and position. The pages of `meta.json` come first, in order;
+     * the lessons of the folder that it does not list follow, by path.
+     *
+     * @param  array<string, mixed>  $index
+     */
+    protected function linkCourses(array &$index): void
+    {
+        foreach ($index['courses'] as $directory => $course) {
+            $paths = [];
+
+            foreach ($course['pages'] as $page) {
+                $page = preg_replace('/\.md$/', '', $page);
+                $lessonPath = ltrim($directory.'/'.$page, '/').'.md';
+
+                if (isset($index['lessons'][$lessonPath])) {
+                    $paths[] = $lessonPath;
+                } else {
+                    $index['errors'][] = ['file' => $course['file'], 'message' => "The page [{$page}] is not a lesson (`formato: aula`) in this folder."];
+                }
+            }
+
+            $others = array_filter(
+                array_keys($index['lessons']),
+                fn (string $path): bool => ! in_array($path, $paths, true) && (dirname($path) === '.' ? '' : dirname($path)) === $directory,
+            );
+
+            $paths = array_values(array_unique([...$paths, ...$others]));
+
+            $summary = array_map(fn (string $path): array => [
+                'path' => $path,
+                'title' => $index['lessons'][$path]['title'],
+                'duration' => $index['lessons'][$path]['duration'],
+            ], $paths);
+
+            foreach ($paths as $position => $path) {
+                $index['lessons'][$path]['course'] = [
+                    'id' => $directory,
+                    'title' => $course['title'],
+                    'description' => $course['description'],
+                    'lessons' => $summary,
+                ];
+                $index['lessons'][$path]['position'] = $position;
+            }
+        }
     }
 
     /**

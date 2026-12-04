@@ -5,8 +5,11 @@ namespace Filament\Help\Pages;
 use Filament\Facades\Filament;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\FilamentHelpPlugin;
+use Filament\Help\Models\LessonProgress;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\Lesson;
 use Filament\Help\Support\Markdown;
+use Filament\Help\Support\Payload;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Illuminate\Contracts\Support\Htmlable;
@@ -53,6 +56,68 @@ class HelpArticle extends Page
     public function getArticle(): ?Article
     {
         return $this->plugin()->getSource()->article($this->path);
+    }
+
+    public function getLesson(): ?Lesson
+    {
+        $article = $this->getArticle();
+
+        return $article instanceof Lesson ? $article : null;
+    }
+
+    /**
+     * What the lesson layout needs: the video URL, the progress of the user, the course in order
+     * (only the lessons the user may see) and the next lesson.
+     *
+     * @return array<string, mixed>
+     */
+    public function getLessonData(): array
+    {
+        $plugin = $this->plugin();
+        $lesson = $this->getLesson();
+        $source = $plugin->getSource();
+
+        $course = collect($lesson->course['lessons'] ?? [])
+            ->map(fn (array $item): ?Lesson => $source instanceof InspectableSource ? $source->lesson($item['path']) : null)
+            ->filter()
+            ->values();
+
+        $paths = $course->pluck('path')->push($lesson->path)->unique()->all();
+        $progress = Payload::progress($paths);
+
+        $items = $course->map(fn (Lesson $item): array => [
+            'path' => $item->path,
+            'title' => $item->title,
+            'duration' => $item->duration,
+            'current' => $item->path === $lesson->path,
+            'seen' => $progress[$item->path]['seen'] ?? false,
+            ...$plugin->articleLink($item),
+        ])->all();
+
+        $position = $course->search(fn (Lesson $item): bool => $item->path === $lesson->path);
+        $next = $position === false ? null : $course->get($position + 1);
+        $state = $progress[$lesson->path] ?? ['percentage' => 0, 'seen' => false];
+
+        return [
+            'video' => $plugin->videoLink($lesson),
+            'state' => $state,
+            'course' => $lesson->course === null ? null : ['title' => $lesson->course['title']],
+            'items' => $items,
+            'seenCount' => count(array_filter($items, fn (array $item): bool => $item['seen'])),
+            'next' => $next ? ['title' => $next->title, ...$plugin->articleLink($next)] : null,
+            'config' => [
+                'path' => $lesson->path,
+                'percentage' => $state['percentage'],
+                'seen' => $state['seen'],
+                'duration' => $lesson->duration,
+                'saveUrl' => Filament::getCurrentPanel()->route('help-api.progress.store'),
+                'threshold' => LessonProgress::SEEN_THRESHOLD,
+                'labels' => [
+                    'count' => __('filament-help::help.lesson.count'),
+                    'watched' => __('filament-help::help.lesson.watched'),
+                ],
+            ],
+        ];
     }
 
     public function getTitle(): string|Htmlable
