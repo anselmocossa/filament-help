@@ -1070,6 +1070,11 @@ html[data-fi-help='collapsed'] body {
     .fi-help-doc[data-aside='open'] .fi-help-aside {
         display: block;
     }
+
+    /* Placed by hand: with the index closed, the grid would otherwise put it in the first column. */
+    .fi-help-body > .fi-help-aside {
+        grid-column: -2 / -1;
+    }
 }
 
 /* A lesson has its course path after the text when the right column does not fit. */
