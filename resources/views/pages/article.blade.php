@@ -72,13 +72,14 @@
                         </div>
                     </div>
                 @endif
+            </div>
 
-                <span class="fi-help-toolbar-aside">
-                    <button type="button" class="fi-help-arrow" data-help-column="aside" aria-expanded="true" aria-controls="fi-help-aside" data-name="{{ $asideName }}" title="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}">
-                        @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-open'])
-                        @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-closed'])
-                    </button>
-                </span>
+            {{-- The arrow of the right column sits in that column, above «Nesta página». --}}
+            <div class="fi-help-toolbar-aside">
+                <button type="button" class="fi-help-arrow" data-help-column="aside" aria-expanded="true" aria-controls="fi-help-aside" data-name="{{ $asideName }}" title="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}" aria-label="{{ __('filament-help::help.article.close', ['name' => $asideName]) }}">
+                    @include('filament-help::doc-icon', ['name' => 'chevrons-right', 'class' => 'is-open'])
+                    @include('filament-help::doc-icon', ['name' => 'chevrons-left', 'class' => 'is-closed'])
+                </button>
             </div>
 
             @if ($hasIndex)
