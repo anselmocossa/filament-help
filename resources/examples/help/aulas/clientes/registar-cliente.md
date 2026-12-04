@@ -6,7 +6,7 @@ acesso: publico
 actualizado: 2026-12-04
 formato: aula
 video: clientes/registar-cliente.mp4
-duracao: "0:06"
+duracao: "0:11"
 screens: [demo.shop.customers.create]
 ---
 
