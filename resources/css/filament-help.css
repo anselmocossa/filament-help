@@ -678,17 +678,6 @@ html[data-fi-help='collapsed'] body {
     cursor: pointer;
 }
 
-/* The panel header only carries the breadcrumbs: the same space above them as on any other page,
-   and aligned with the article's columns (max 1360px, centred) instead of the window edge. */
-.fi-page-header-main-ctn:has(.fi-help-doc) {
-    padding-block: 2rem 0.75rem;
-    row-gap: 0;
-}
-
-.fi-page:has(.fi-help-doc) .fi-header {
-    padding-inline: max(0px, calc((100vw - 1360px) / 2));
-}
-
 .fi-help-doc :is(h1, h2, h3, h4, h5, h6) {
     padding: 0;
 }

@@ -33,32 +33,15 @@ beforeEach(fn () => signIn());
 
 afterEach(fn () => docPlugin()->visibleUsing(null)->articleUrl(null)->productName(null));
 
-// Breadcrumb
+// Panel header
 
-it('shows the panel breadcrumbs (Filament): Home, product, folder (from meta.json), article', function () {
+it('has no panel header: no breadcrumbs and no heading above the article', function () {
     $html = page(PRODUCT);
 
     expect($html)
-        ->toContain('fi-breadcrumbs')
+        ->not->toContain('fi-breadcrumbs')
         ->not->toContain('fi-help-crumbs')
-        ->toContain('Início')
-        ->toContain('Store')
-        ->toContain('Produtos e stock')
-        ->toContain('Criar um produto');
-});
-
-it('links the folder crumb to the first page inside it and the home crumb to the panel', function () {
-    $html = page(PRODUCT);
-
-    expect($html)
-        ->toContain('href="http://localhost/admin"')
-        ->toContain('href="http://localhost/admin/help/'.STOCK.'"');
-});
-
-it('names the product in the crumb with productName()', function () {
-    docPlugin()->productName('Loja TED');
-
-    expect(page(PRODUCT))->toContain('Loja TED');
+        ->not->toContain('fi-header-heading');
 });
 
 it('does not repeat the heading of the panel: the title is the one h1 of the page', function () {
@@ -359,14 +342,13 @@ it('does not take votes from a guest', function () {
 
 // Lesson in the same layout
 
-it('puts the lesson in the same layout: crumbs, no index, the course path on the right', function () {
+it('puts the lesson in the same layout: no index, the course path on the right', function () {
     $html = $this->get('/admin/help/aulas/primeiros-passos/abrir.md')->assertOk()->getContent();
 
     expect($html)
         ->toContain('data-help-doc')
         ->toContain('data-lesson')
         ->toContain('data-index="none"')
-        ->toContain('Aulas')
         ->toContain('Primeiros passos')
         ->toContain('Aula 1 de 2')
         ->toContain('class="fi-help-title fi-help-title-lesson"')

@@ -130,7 +130,7 @@ class HelpArticle extends Page
     }
 
     /**
-     * The page draws its own title; the panel's header only shows the breadcrumbs.
+     * The page draws its own title and has no panel header: no heading, no breadcrumbs.
      */
     public function getHeading(): string|Htmlable
     {
@@ -138,23 +138,11 @@ class HelpArticle extends Page
     }
 
     /**
-     * The panel's own breadcrumbs (Filament): Home > product > folders > article.
-     *
      * @return array<int|string, string>
      */
     public function getBreadcrumbs(): array
     {
-        $breadcrumbs = [];
-
-        foreach ($this->getCrumbs() as $crumb) {
-            if (filled($crumb['url']) && ! $crumb['external']) {
-                $breadcrumbs[$crumb['url']] = $crumb['name'];
-            } else {
-                $breadcrumbs[] = $crumb['name'];
-            }
-        }
-
-        return $breadcrumbs;
+        return [];
     }
 
     public function getMaxContentWidth(): Width|string|null
@@ -188,47 +176,6 @@ class HelpArticle extends Page
     public function nodeLink(array $node): array
     {
         return $this->plugin()->articleLink($node['article']);
-    }
-
-    /**
-     * Home > product > folders > article (a lesson: Home > product > Lessons > course > lesson). The
-     * folders link to their own page or to the first page inside them.
-     *
-     * @return array<int, array{name: string, url: string, external: bool}>
-     */
-    public function getCrumbs(): array
-    {
-        $plugin = $this->plugin();
-        $article = $this->getArticle();
-        $crumbs = [
-            ['name' => __('filament-help::help.article.home'), 'url' => Filament::getUrl(), 'external' => false],
-            ['name' => $plugin->getProductName(), 'url' => '', 'external' => false],
-        ];
-
-        if ($article instanceof Lesson) {
-            $crumbs[] = ['name' => __('filament-help::help.article.lessons'), 'url' => '', 'external' => false];
-
-            if ($article->course !== null) {
-                $crumbs[] = ['name' => $article->course['title'], 'url' => '', 'external' => false];
-            }
-        } else {
-            $tree = $this->getTree();
-            $folders = $tree->trail($article->path);
-
-            foreach ($folders as $folder) {
-                $entry = $tree->entry($folder);
-                $link = $entry ? $this->nodeLink($entry) : ['url' => '', 'external' => false];
-                $crumbs[] = ['name' => $folder['title'], ...$link];
-            }
-
-            if ($folders === [] && filled($article->modulo) && $article->modulo !== 'geral') {
-                $crumbs[] = ['name' => $article->modulo, 'url' => '', 'external' => false];
-            }
-        }
-
-        $crumbs[] = ['name' => $article->title, 'url' => '', 'external' => false];
-
-        return $crumbs;
     }
 
     /**

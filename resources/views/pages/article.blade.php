@@ -4,7 +4,6 @@
     $lesson = $this->getLesson();
     $data = $lesson ? $this->getLessonData() : null;
     $branch = $lesson ? [] : $this->getTree()->branch($article->path);
-    $crumbs = $this->getCrumbs();
     $neighbours = $this->getNeighbours();
     $isPublic = $article->isPublic();
     $config = json_encode($this->getDocConfig(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
