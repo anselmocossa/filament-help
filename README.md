@@ -14,6 +14,10 @@ reads, tags and shows.
 
 ## Screenshots
 
+![A lesson recorded by help:record](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/help-record.gif)
+*A lesson video recorded by `help:record` from the `record:` steps of its `.md`: open the list, "Criar customer",
+fill the form, "Criar". No one touched the mouse.*
+
 ![Help topics](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/topics-panel.png)
 *Help topics tab: search, "What is this app?", one row per `?` of the screen. The selected row turns green and opens
 the callout on the field, and the other way round.*
@@ -263,6 +267,8 @@ course path to your own help site (for TED, help.ted.co.mz), and the lesson page
 A lesson can carry its own script. `help:record` plays it in a headless browser on the running app, records the
 screen, saves the `.mp4` on the video disk at the lesson's `video` path and writes `duracao` back to the `.md`.
 When a screen changes, record again: the lesson always shows the screen the customer has.
+
+![Recorded by help:record](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/help-record.gif)
 
 ```yaml
 record:
