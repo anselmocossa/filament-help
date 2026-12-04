@@ -24,21 +24,6 @@
         @if ($lesson) data-lesson @endif
     >
         <div class="fi-help-bars" data-help-bars>
-            <nav class="fi-help-crumbs" aria-label="{{ __('filament-help::help.article.breadcrumbs') }}">
-                @foreach ($crumbs as $i => $crumb)
-                    @php $last = $i === count($crumbs) - 1 @endphp
-                    <span class="fi-help-crumb">
-                        @if ($i > 0)
-                            @include('filament-help::doc-icon', ['name' => 'chevron-right', 'class' => 'fi-help-crumb-sep'])
-                        @endif
-                        @if (filled($crumb['url']) && ! $last)
-                            <a href="{{ $crumb['url'] }}" @if ($crumb['external']) target="_blank" rel="noopener" @else wire:navigate @endif>{{ $crumb['name'] }}</a>
-                        @else
-                            <span @if ($last) aria-current="page" class="is-last" @endif>{{ $crumb['name'] }}</span>
-                        @endif
-                    </span>
-                @endforeach
-            </nav>
 
             <div class="fi-help-toolbar">
                 <div class="fi-help-grid">

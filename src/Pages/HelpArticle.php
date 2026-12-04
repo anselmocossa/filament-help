@@ -130,7 +130,7 @@ class HelpArticle extends Page
     }
 
     /**
-     * The page draws its own breadcrumb bar and its own title, so the panel's header stays out.
+     * The page draws its own title; the panel's header only shows the breadcrumbs.
      */
     public function getHeading(): string|Htmlable
     {
@@ -138,11 +138,23 @@ class HelpArticle extends Page
     }
 
     /**
-     * @return array<string, string>
+     * The panel's own breadcrumbs (Filament): Home > product > folders > article.
+     *
+     * @return array<int|string, string>
      */
     public function getBreadcrumbs(): array
     {
-        return [];
+        $breadcrumbs = [];
+
+        foreach ($this->getCrumbs() as $crumb) {
+            if (filled($crumb['url']) && ! $crumb['external']) {
+                $breadcrumbs[$crumb['url']] = $crumb['name'];
+            } else {
+                $breadcrumbs[] = $crumb['name'];
+            }
+        }
+
+        return $breadcrumbs;
     }
 
     public function getMaxContentWidth(): Width|string|null

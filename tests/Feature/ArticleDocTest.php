@@ -35,23 +35,24 @@ afterEach(fn () => docPlugin()->visibleUsing(null)->articleUrl(null)->productNam
 
 // Breadcrumb
 
-it('shows the breadcrumb: Home, product, folder (from meta.json), article', function () {
+it('shows the panel breadcrumbs (Filament): Home, product, folder (from meta.json), article', function () {
     $html = page(PRODUCT);
 
     expect($html)
-        ->toContain('aria-label="Migalhas"')
+        ->toContain('fi-breadcrumbs')
+        ->not->toContain('fi-help-crumbs')
         ->toContain('Início')
         ->toContain('Store')
         ->toContain('Produtos e stock')
-        ->toMatch('#aria-current="page" class="is-last">Criar um produto</span>#');
+        ->toContain('Criar um produto');
 });
 
 it('links the folder crumb to the first page inside it and the home crumb to the panel', function () {
     $html = page(PRODUCT);
 
     expect($html)
-        ->toContain('<a href="http://localhost/admin" wire:navigate>Início</a>')
-        ->toContain('<a href="http://localhost/admin/help/'.STOCK.'" wire:navigate>Produtos e stock</a>');
+        ->toContain('href="http://localhost/admin"')
+        ->toContain('href="http://localhost/admin/help/'.STOCK.'"');
 });
 
 it('names the product in the crumb with productName()', function () {

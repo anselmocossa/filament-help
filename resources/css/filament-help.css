@@ -756,9 +756,16 @@ html[data-fi-help='collapsed'] body {
     position: sticky;
     top: var(--fh-top);
     z-index: 15;
-    border-block-start: 1px solid color-mix(in srgb, var(--gray-50) 10%, transparent);
-    background-color: var(--gray-700);
-    color: var(--gray-300);
+    /* Na cor da página do painel, com um filete por baixo: as migalhas são as do próprio Filament. */
+    border-block-end: 1px solid var(--gray-200);
+    background-color: var(--gray-50);
+    color: var(--gray-600);
+}
+
+:is(.dark) .fi-help-bars {
+    border-block-end-color: color-mix(in srgb, var(--gray-50) 10%, transparent);
+    background-color: var(--gray-950);
+    color: var(--gray-400);
 }
 
 .fi-help-crumbs {
@@ -815,8 +822,8 @@ html[data-fi-help='collapsed'] body {
 }
 
 .fi-help-toolbar {
-    background-color: var(--gray-700);
-    color: var(--gray-300);
+    background-color: transparent;
+    color: inherit;
 }
 
 .fi-help-toolbar-index {
@@ -865,7 +872,12 @@ html[data-fi-help='collapsed'] body {
     border: 0;
     border-radius: 0.375rem;
     background: transparent;
-    color: var(--gray-200);
+    color: var(--gray-600);
+}
+
+:is(.dark) .fi-help-act,
+:is(.dark) .fi-help-arrow {
+    color: var(--gray-300);
 }
 
 .fi-help-act {
@@ -884,6 +896,12 @@ html[data-fi-help='collapsed'] body {
 
 .fi-help-act:hover,
 .fi-help-arrow:hover {
+    background-color: var(--gray-100);
+    color: var(--gray-950);
+}
+
+:is(.dark) .fi-help-act:hover,
+:is(.dark) .fi-help-arrow:hover {
     background-color: color-mix(in srgb, var(--gray-50) 10%, transparent);
     color: var(--gray-50);
 }
