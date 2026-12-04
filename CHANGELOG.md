@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-12-04
+
+### Documentation
+
+- Added a security policy with a private reporting contact.
+- Updated the README cover to show a full screenshot of the plugin in use.
+
 ## [1.1.1] - 2026-12-04
 
 ### Added
