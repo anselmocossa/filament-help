@@ -756,20 +756,16 @@ html[data-fi-help='collapsed'] body {
     }
 }
 
-/* The two bars stay under the topbar of the panel while the page scrolls. */
+/* The action bar is part of the page: it scrolls with the content, under the panel's own header. */
 .fi-help-bars {
-    position: sticky;
-    top: var(--fh-top);
+    position: relative;
     z-index: 15;
-    /* Na cor da página do painel, com um filete por baixo: as migalhas são as do próprio Filament. */
     border-block-end: 1px solid var(--gray-200);
-    background-color: var(--gray-50);
     color: var(--gray-600);
 }
 
 :is(.dark) .fi-help-bars {
     border-block-end-color: color-mix(in srgb, var(--gray-50) 10%, transparent);
-    background-color: var(--gray-950);
     color: var(--gray-400);
 }
 
