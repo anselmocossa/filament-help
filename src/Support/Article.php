@@ -10,6 +10,7 @@ class Article
     /**
      * @param  array<int, string>  $screens
      * @param  array<string, string>  $hotspots
+     * @param  array<int, string>  $funcoes  roles the article is for; empty means every role
      */
     public function __construct(
         public readonly string $path,
@@ -21,6 +22,8 @@ class Article
         public readonly ?string $updated = null,
         public readonly array $screens = [],
         public readonly array $hotspots = [],
+        public readonly array $funcoes = [],
+        public readonly string $aviso = '',
     ) {}
 
     public function isPublic(): bool
@@ -43,6 +46,8 @@ class Article
             'updated' => $this->updated,
             'screens' => $this->screens,
             'hotspots' => $this->hotspots,
+            'funcoes' => $this->funcoes,
+            'aviso' => $this->aviso,
         ];
     }
 
@@ -61,6 +66,8 @@ class Article
             updated: $data['updated'] ?? null,
             screens: $data['screens'] ?? [],
             hotspots: $data['hotspots'] ?? [],
+            funcoes: $data['funcoes'] ?? [],
+            aviso: $data['aviso'] ?? '',
         );
     }
 }

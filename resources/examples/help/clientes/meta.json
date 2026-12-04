@@ -1,0 +1,4 @@
+{
+  "title": "Clientes",
+  "pages": ["registar-cliente", "lista-de-clientes", "conta-corrente"]
+}

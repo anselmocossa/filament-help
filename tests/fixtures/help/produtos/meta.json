@@ -1,0 +1,4 @@
+{
+  "title": "Produtos e stock",
+  "pages": ["stock", "criar-produto", "precos-conta"]
+}

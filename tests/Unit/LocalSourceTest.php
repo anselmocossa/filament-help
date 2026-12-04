@@ -125,7 +125,7 @@ it('does not read the files again while nothing changes', function () {
     $source = LocalSource::make($folder);
     $source->topicsFor('x.y.edit');
 
-    $key = 'filament-help:index:'.md5($folder);
+    $key = 'filament-help:index:v2:'.md5($folder);
     $cached = cache()->get($key);
     cache()->put($key, ['signature' => $cached['signature'], 'index' => array_replace($cached['index'], ['articles' => []])]);
 

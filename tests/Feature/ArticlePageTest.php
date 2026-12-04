@@ -2,17 +2,16 @@
 
 beforeEach(fn () => signIn());
 
-it('renders the markdown, the table of contents and the related list', function () {
+it('renders the markdown, the title, the meta line and the table of contents', function () {
     $html = $this->get('/admin/help/produtos/criar-produto.md')->assertOk()->getContent();
 
     expect($html)
         ->toContain('Criar um produto')
-        ->toContain('Actualizado em 2026-12-01')
-        ->toContain('<h2 id="preencher-o-nome">Preencher o nome</h2>')
-        ->toContain('href="#definir-o-preco"')
+        ->toContain('Actualizado a 01/12/2026 · Vendas · todas as funções')
+        ->toContain('<h2 id="preencher-o-nome" class="fi-help-heading"><a data-card href="#preencher-o-nome">Preencher o nome</a>')
+        ->toContain('href="#definir-o-preço"')
         ->toContain('Nesta página')
-        ->toContain('Controlar o stock')
-        ->toContain('Voltar');
+        ->toContain('Controlar o stock');
 });
 
 it('shows an article inside the panel with its images (CA-05)', function () {

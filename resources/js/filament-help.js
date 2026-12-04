@@ -1020,3 +1020,775 @@
         close: closePanel,
     };
 })();
+
+/*
+ * filament-help: the article page. A copy of the TED Help centre article page: the two columns that
+ * close and open (remembered in this browser), the index folders, the toolbar (copy link, share,
+ * download as PDF, .md or text), "On this page" with the line and the dot that follow the reading,
+ * the copy buttons of headings and code, and "Was this useful?". Plain JavaScript; the server draws
+ * the page and this wires it up again after every Livewire navigation.
+ */
+(function () {
+    'use strict';
+
+    if (window.FilamentHelpDoc) {
+        return;
+    }
+
+    window.FilamentHelpDoc = true;
+
+    var COLUMN_KEYS = { index: 'ajuda.coluna-indice', aside: 'ajuda.coluna-direita' };
+
+    var doc = null;
+    var config = {};
+    var toc = null;
+    var observer = null;
+    var frame = 0;
+    var flashTimers = new WeakMap();
+
+    function $(selector, root) {
+        return (root || document).querySelector(selector);
+    }
+
+    function $$(selector, root) {
+        return Array.prototype.slice.call((root || document).querySelectorAll(selector));
+    }
+
+    function label(key, fallback) {
+        var labels = config.labels || {};
+
+        return labels[key] !== undefined ? String(labels[key]) : fallback;
+    }
+
+    /* Columns */
+
+    function readOpen(key) {
+        try {
+            return window.localStorage.getItem(key) !== 'fechada';
+        } catch (error) {
+            return true;
+        }
+    }
+
+    function writeOpen(key, open) {
+        try {
+            window.localStorage.setItem(key, open ? 'aberta' : 'fechada');
+        } catch (error) {
+            /* no storage: it only holds for this page */
+        }
+    }
+
+    function applyColumns() {
+        if (doc.getAttribute('data-index') !== 'none') {
+            doc.setAttribute('data-index', readOpen(COLUMN_KEYS.index) ? 'open' : 'closed');
+        }
+
+        doc.setAttribute('data-aside', readOpen(COLUMN_KEYS.aside) ? 'open' : 'closed');
+
+        $$('[data-help-column]', doc).forEach(function (button) {
+            var open = doc.getAttribute('data-' + button.getAttribute('data-help-column')) === 'open';
+            var text = label(open ? 'close' : 'open', open ? 'Close' : 'Open') + ' ' + button.getAttribute('data-name');
+
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            button.setAttribute('aria-label', text);
+            button.title = text;
+        });
+
+        window.requestAnimationFrame(function () {
+            drawToc();
+            readToc();
+        });
+    }
+
+    function toggleColumn(which) {
+        var open = doc.getAttribute('data-' + which) === 'open';
+
+        writeOpen(COLUMN_KEYS[which], !open);
+        applyColumns();
+    }
+
+    /* The bars stay under the topbar of the panel: measure it, and the bars, for the CSS. */
+
+    function measure() {
+        if (!doc) {
+            return;
+        }
+
+        var top = 0;
+
+        ['.fi-topbar-ctn', '.fi-topbar'].some(function (selector) {
+            var node = $(selector);
+
+            if (!node) {
+                return false;
+            }
+
+            var position = window.getComputedStyle(node).position;
+
+            if (position === 'sticky' || position === 'fixed') {
+                top = Math.round(node.getBoundingClientRect().height);
+
+                return true;
+            }
+
+            return false;
+        });
+
+        var bars = $('[data-help-bars]', doc);
+
+        doc.style.setProperty('--fh-top', top + 'px');
+        doc.style.setProperty('--fh-bars', (bars ? bars.offsetHeight : 0) + 'px');
+    }
+
+    function watchSizes() {
+        if (observer) {
+            observer.disconnect();
+            observer = null;
+        }
+
+        if (!window.ResizeObserver || !doc) {
+            return;
+        }
+
+        observer = new ResizeObserver(measure);
+
+        [$('[data-help-bars]', doc), $('.fi-topbar-ctn'), $('.fi-topbar')].forEach(function (node) {
+            if (node) {
+                observer.observe(node);
+            }
+        });
+    }
+
+    /* Clipboard and the "done" feedback */
+
+    function copy(text) {
+        if (navigator.clipboard && window.isSecureContext !== false) {
+            return navigator.clipboard.writeText(text);
+        }
+
+        return new Promise(function (resolve, reject) {
+            var area = document.createElement('textarea');
+
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+
+            try {
+                document.execCommand('copy') ? resolve() : reject(new Error('copy'));
+            } catch (error) {
+                reject(error);
+            } finally {
+                area.remove();
+            }
+        });
+    }
+
+    function flash(button, text) {
+        var idle = $('[data-help-icon="idle"]', button);
+        var done = $('[data-help-icon="done"]', button);
+        var name = $('[data-label]', button);
+
+        if (!idle || !done) {
+            return;
+        }
+
+        var previous = flashTimers.get(button);
+
+        if (previous) {
+            window.clearTimeout(previous.timer);
+        } else {
+            previous = { text: name ? name.textContent : null };
+        }
+
+        idle.hidden = true;
+        done.hidden = false;
+
+        if (name && text) {
+            name.textContent = text;
+        }
+
+        previous.timer = window.setTimeout(function () {
+            idle.hidden = false;
+            done.hidden = true;
+
+            if (name && previous.text !== null) {
+                name.textContent = previous.text;
+            }
+
+            flashTimers.delete(button);
+        }, 1800);
+
+        flashTimers.set(button, previous);
+    }
+
+    function pageUrl() {
+        return window.location.href.split('#')[0];
+    }
+
+    function readMarkdown() {
+        if (!config.markdownUrl) {
+            return Promise.resolve(null);
+        }
+
+        return fetch(config.markdownUrl, { credentials: 'same-origin', headers: { Accept: 'text/markdown' } }).then(function (response) {
+            return response.ok ? response.text() : null;
+        });
+    }
+
+    function closeMenu() {
+        var menu = $('[data-help-menu]', doc || document);
+        var button = $('[data-help-act="download"]', doc || document);
+
+        if (menu) {
+            menu.hidden = true;
+        }
+
+        if (button) {
+            button.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    function act(button) {
+        var which = button.getAttribute('data-help-act');
+
+        if (which === 'link') {
+            copy(pageUrl()).then(function () {
+                flash(button, label('link_copied', 'Copied'));
+            });
+        } else if (which === 'share') {
+            var url = pageUrl();
+            var fallback = function () {
+                copy(url).then(function () {
+                    flash(button);
+                });
+            };
+
+            if (navigator.share) {
+                navigator.share({ title: config.title, url: url }).catch(fallback);
+            } else {
+                fallback();
+            }
+        } else if (which === 'download') {
+            var menu = $('[data-help-menu]', doc);
+            var open = menu.hidden;
+
+            menu.hidden = !open;
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    }
+
+    function option(item) {
+        var which = item.getAttribute('data-help-opt');
+        var trigger = $('[data-help-act="download"]', doc);
+
+        closeMenu();
+
+        if (which === 'pdf') {
+            // The PDF comes out of the print window of the browser ("Save as PDF"); the page prints only the article.
+            window.setTimeout(function () {
+                window.print();
+            }, 50);
+
+            return;
+        }
+
+        readMarkdown().then(function (text) {
+            if (text === null) {
+                return;
+            }
+
+            if (which === 'markdown') {
+                var href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+                var link = document.createElement('a');
+
+                link.href = href;
+                link.download = (config.filename || 'article') + '.md';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(function () {
+                    URL.revokeObjectURL(href);
+                }, 1000);
+                flash(trigger, label('downloaded', 'Downloaded'));
+            } else {
+                copy(text).then(function () {
+                    flash(trigger, label('text_copied', 'Text copied'));
+                });
+            }
+        });
+    }
+
+    /* Index tree */
+
+    function toggleFolder(button) {
+        var item = button.closest('[data-help-folder]');
+        var open = item.getAttribute('data-open') !== 'true';
+        var children = $(':scope > .fi-help-tree-children', item);
+
+        item.setAttribute('data-open', open ? 'true' : 'false');
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        if (children) {
+            children.hidden = !open;
+        }
+
+        var name = button.getAttribute(open ? 'data-label-close' : 'data-label-open');
+
+        if (name) {
+            button.setAttribute('aria-label', name);
+        }
+    }
+
+    /* On this page: the line and the dot follow the reading */
+
+    var BASE = 8;
+
+    function lineX(level) {
+        return level <= 2 ? BASE : level === 3 ? BASE + 12 : BASE + 24;
+    }
+
+    function setupToc() {
+        toc = null;
+
+        var list = $('[data-help-toc-list]', doc);
+
+        if (!list) {
+            return;
+        }
+
+        var links = $$('a[data-level]', list);
+
+        if (!links.length) {
+            return;
+        }
+
+        toc = {
+            list: list,
+            links: links,
+            ids: links.map(function (link) {
+                return link.getAttribute('data-id');
+            }),
+            drawing: null,
+            reading: { point: 0, from: 0, to: 0 },
+            state: { lastY: -1, direction: 0, chosen: -1, holdUntil: 0, limit: 0 },
+            clip: null,
+            head: null,
+        };
+
+        links.forEach(function (link, index) {
+            link.style.paddingInlineStart = lineX(Number(link.getAttribute('data-level'))) + 12 + 'px';
+            link.addEventListener('click', function () {
+                var now = Date.now();
+
+                toc.state.chosen = index;
+                toc.state.direction = 0;
+                toc.state.holdUntil = now + 900;
+                toc.state.limit = now + 2500;
+                readToc();
+            });
+        });
+
+        if (window.ResizeObserver) {
+            var watcher = new ResizeObserver(function () {
+                drawToc();
+            });
+
+            watcher.observe(list);
+            toc.watcher = watcher;
+        }
+
+        drawToc();
+        readToc();
+    }
+
+    function svg(name, attributes) {
+        var node = document.createElementNS('http://www.w3.org/2000/svg', name);
+
+        Object.keys(attributes || {}).forEach(function (key) {
+            node.setAttribute(key, attributes[key]);
+        });
+
+        return node;
+    }
+
+    function drawToc() {
+        if (!toc || !toc.list.isConnected) {
+            return;
+        }
+
+        var path = '';
+        var points = [];
+        var previousBottom = 0;
+        var previousX = 0;
+
+        toc.links.forEach(function (link, index) {
+            var x = lineX(Number(link.getAttribute('data-level'))) + 0.5;
+            var style = window.getComputedStyle(link);
+            var top = link.offsetTop + parseFloat(style.paddingTop);
+            var bottom = link.offsetTop + link.offsetHeight - parseFloat(style.paddingBottom);
+
+            path += index === 0 ? 'M' + x + ' ' + top + ' L' + x + ' ' + bottom : ' L' + previousX + ' ' + previousBottom + ' L' + x + ' ' + top + ' L' + x + ' ' + bottom;
+            points.push({ x: x, y: (top + bottom) / 2 });
+            previousBottom = bottom;
+            previousX = x;
+        });
+
+        var width = lineX(4) + 8;
+        var height = toc.list.offsetHeight;
+
+        $$('.fi-help-toc-svg', toc.list).forEach(function (node) {
+            node.remove();
+        });
+
+        var line = svg('svg', { class: 'fi-help-toc-svg fi-help-toc-clip', 'aria-hidden': 'true', width: width, height: height });
+        var head = svg('svg', { class: 'fi-help-toc-svg', 'aria-hidden': 'true', width: width, height: height });
+        var group = svg('g', { class: 'fi-help-toc-head' });
+
+        line.appendChild(svg('path', { d: path, class: 'fi-help-toc-line' }));
+        group.appendChild(svg('circle', { r: '6', class: 'fi-help-toc-halo' }));
+        group.appendChild(svg('circle', { r: '4', class: 'fi-help-toc-dot' }));
+        head.appendChild(group);
+        toc.list.insertBefore(head, toc.list.firstChild);
+        toc.list.insertBefore(line, toc.list.firstChild);
+
+        toc.drawing = { points: points, height: height };
+        toc.clip = line;
+        toc.head = group;
+        paintToc();
+    }
+
+    function paintToc() {
+        if (!toc || !toc.drawing) {
+            return;
+        }
+
+        var points = toc.drawing.points;
+        var reading = toc.reading;
+        var point = points[reading.point];
+
+        if (!point) {
+            return;
+        }
+
+        var fromY = points[reading.from] ? points[reading.from].y : 0;
+        var toY = points[reading.to] ? points[reading.to].y : 0;
+
+        toc.clip.style.clipPath = 'inset(' + fromY + 'px 0 ' + Math.max(toc.drawing.height - toY, 0) + 'px 0)';
+        toc.head.style.transform = 'translate(' + point.x + 'px, ' + point.y + 'px)';
+
+        toc.links.forEach(function (link, index) {
+            if (index === reading.point) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    /*
+     * The section being read is the one of the last heading that passed the reading line, just under the
+     * bars. The last sections, whose heading never reaches that line because the page ends first, share the
+     * last stretch of the scroll. The line is lit from the section being read to the last heading in view,
+     * and the dot goes ahead, towards where the page is moving.
+     */
+    function readToc() {
+        if (!toc || !doc) {
+            return;
+        }
+
+        var top = parseFloat(doc.style.getPropertyValue('--fh-top')) || 0;
+        var bars = parseFloat(doc.style.getPropertyValue('--fh-bars')) || 0;
+        var gap = top + bars + 16;
+        var belowBars = gap - 16;
+        var line = gap + 8;
+        var y = window.scrollY;
+        var screen = window.innerHeight;
+        var max = document.documentElement.scrollHeight - screen;
+        var rects = toc.ids.map(function (id) {
+            var node = document.getElementById(id);
+
+            return node ? node.getBoundingClientRect() : null;
+        });
+        var targets = rects.map(function (rect) {
+            return rect ? rect.top + y - line : Number.POSITIVE_INFINITY;
+        });
+        var beyond = -1;
+
+        targets.some(function (target, index) {
+            if (target > max) {
+                beyond = index;
+
+                return true;
+            }
+
+            return false;
+        });
+
+        if (beyond !== -1) {
+            var start = beyond > 0 ? Math.min(targets[beyond - 1], max) : 0;
+            var count = targets.length - beyond;
+
+            for (var j = 0; j < count; j++) {
+                targets[beyond + j] = start + ((max - start) * (j + 1)) / count;
+            }
+        }
+
+        var current = 0;
+
+        targets.forEach(function (target, index) {
+            if (y >= target - 1) {
+                current = index;
+            }
+        });
+
+        var seen = [];
+
+        rects.forEach(function (rect, index) {
+            if (rect && rect.top >= belowBars - 1 && rect.top < screen - 8) {
+                seen.push(index);
+            }
+        });
+
+        var from = Math.min(current, seen.length ? seen[0] : current);
+        var to = Math.max(current, seen.length ? seen[seen.length - 1] : current);
+
+        var state = toc.state;
+        var now = Date.now();
+
+        if (state.lastY < 0) {
+            state.lastY = y;
+        }
+
+        if (now < state.holdUntil) {
+            // The page is still jumping to the section chosen in the list: that jump does not count.
+            if (y !== state.lastY) {
+                state.holdUntil = Math.min(Math.max(state.holdUntil, now + 200), state.limit);
+            }
+        } else if (Math.abs(y - state.lastY) >= 1) {
+            state.direction = y > state.lastY ? 1 : -1;
+            state.chosen = -1;
+        }
+
+        state.lastY = y;
+
+        var point = state.chosen >= 0 ? state.chosen : state.direction > 0 ? to : state.direction < 0 ? from : current;
+
+        toc.reading = { point: point, from: Math.min(from, point), to: Math.max(to, point) };
+        paintToc();
+    }
+
+    function schedule() {
+        if (frame) {
+            return;
+        }
+
+        frame = window.requestAnimationFrame(function () {
+            frame = 0;
+            readToc();
+        });
+    }
+
+    /* Was this useful? */
+
+    function voteState(vote, name) {
+        $$('[data-help-vote-state]', vote).forEach(function (node) {
+            node.hidden = node.getAttribute('data-help-vote-state') !== name;
+        });
+    }
+
+    function sendVote(vote, useful, comment) {
+        var token = $('meta[name="csrf-token"]');
+
+        vote.setAttribute('data-useful', useful ? '1' : '0');
+
+        return fetch(config.voteUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token ? token.getAttribute('content') : '',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({ path: config.path, useful: useful, comment: comment || undefined }),
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    voteState(vote, 'error');
+
+                    return;
+                }
+
+                if (useful || comment !== undefined) {
+                    $$('[data-help-vote-thanks]', vote).forEach(function (node) {
+                        node.hidden = node.getAttribute('data-help-vote-thanks') !== (useful ? '1' : '0');
+                    });
+                    voteState(vote, 'thanks');
+                } else {
+                    voteState(vote, 'comment');
+                }
+            })
+            .catch(function () {
+                voteState(vote, 'error');
+            });
+    }
+
+    /* Start and events */
+
+    function teardown() {
+        if (observer) {
+            observer.disconnect();
+            observer = null;
+        }
+
+        if (toc && toc.watcher) {
+            toc.watcher.disconnect();
+        }
+
+        toc = null;
+        doc = null;
+    }
+
+    function init() {
+        teardown();
+        doc = $('[data-help-doc]');
+
+        if (!doc) {
+            return;
+        }
+
+        try {
+            config = JSON.parse(doc.getAttribute('data-help-doc-config') || '{}');
+        } catch (error) {
+            config = {};
+        }
+
+        measure();
+        watchSizes();
+        applyColumns();
+        setupToc();
+        measure();
+        drawToc();
+        readToc();
+
+        // Fonts and images that load late move the headings.
+        window.addEventListener('load', function again() {
+            window.removeEventListener('load', again);
+            measure();
+            drawToc();
+            readToc();
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        var target = event.target;
+
+        if (!doc || !(target instanceof Element) || !doc.contains(target)) {
+            if (doc && !(target instanceof Element && target.closest('[data-help-menu]'))) {
+                closeMenu();
+            }
+
+            return;
+        }
+
+        var control = target.closest('[data-help-column], [data-help-act], [data-help-opt], [data-help-toggle], [data-help-anchor], [data-help-copy], [data-help-vote-value]');
+
+        if (!control || (control.getAttribute('data-help-act') !== 'download' && !control.hasAttribute('data-help-opt'))) {
+            closeMenu();
+        }
+
+        if (!control) {
+            return;
+        }
+
+        if (control.hasAttribute('data-help-column')) {
+            toggleColumn(control.getAttribute('data-help-column'));
+        } else if (control.hasAttribute('data-help-act')) {
+            act(control);
+        } else if (control.hasAttribute('data-help-opt')) {
+            option(control);
+        } else if (control.hasAttribute('data-help-toggle')) {
+            toggleFolder(control);
+        } else if (control.hasAttribute('data-help-anchor')) {
+            var heading = control.closest('[id]');
+
+            if (heading) {
+                var url = new URL(window.location.href);
+
+                url.hash = heading.id;
+                copy(url.href).then(function () {
+                    flash(control);
+                });
+            }
+        } else if (control.hasAttribute('data-help-copy')) {
+            var pre = $('pre', control.closest('.fi-help-code'));
+
+            if (pre) {
+                copy(pre.textContent || '').then(function () {
+                    flash(control);
+                });
+            }
+        } else if (control.hasAttribute('data-help-vote-value')) {
+            var vote = control.closest('[data-help-vote]');
+            var useful = control.getAttribute('data-help-vote-value') === '1';
+
+            sendVote(vote, useful);
+        }
+    });
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+
+        if (!(form instanceof Element) || !form.matches('.fi-help-vote-form')) {
+            return;
+        }
+
+        event.preventDefault();
+
+        var vote = form.closest('[data-help-vote]');
+        var area = $('textarea', form);
+
+        sendVote(vote, false, area ? area.value.trim() : '');
+    });
+
+    document.addEventListener(
+        'keydown',
+        function (event) {
+            if (event.key !== 'Escape' || !doc) {
+                return;
+            }
+
+            var menu = $('[data-help-menu]', doc);
+
+            if (menu && !menu.hidden) {
+                closeMenu();
+
+                var button = $('[data-help-act="download"]', doc);
+
+                if (button) {
+                    button.focus();
+                }
+            }
+        },
+        true
+    );
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', function () {
+        measure();
+        drawToc();
+        schedule();
+    });
+
+    document.addEventListener('livewire:navigating', teardown);
+    document.addEventListener('livewire:navigated', init);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

@@ -28,7 +28,11 @@ the callout on the field, and the other way round.*
 *Guided tour: dim overlay, highlighted field, "Step 1 of 4", previous, next and end.*
 
 ![Article](art/article.png)
-*An article inside the panel, with the table of contents and related articles.*
+*An article inside the panel, laid out like the TED Help centre: breadcrumb, toolbar, the "Índice" tree on the left,
+the text, previous and next, and "Nesta página" with the "Foi útil?" card on the right.*
+
+![Article, dark mode](art/article-dark.png)
+*The same page in dark mode, with the "Descarregar" menu open.*
 
 ![Lessons in the Learning tab](art/lessons-learning.png)
 *Learning tab with video lessons: a play icon, title, description, duration and a check once watched.*
@@ -129,7 +133,9 @@ replaces the tag. Pass `merge: true`.
 ---
 title: Create a product
 description: One line, shown in the topics panel.
-modulo: Sales                      # "Related" lists the articles of the same module
+modulo: Sales                      # shown in the meta line under the title
+funcoes: [Cashier, Manager]        # who the article is for ("todas as funções" when empty)
+aviso: Only for the owner.         # optional "Aviso" callout above the text
 acesso: publico                    # anything else needs visibleUsing()
 actualizado: 2026-12-04
 screens: [store.products.create, store.products.edit]   # where it appears in "Help topics"
@@ -161,6 +167,23 @@ steps:
 
 Images next to an article (`![x](img/form.png)`) and links to other articles (`[x](stock.md)`) are resolved
 against the folder of the article and rewritten to the routes of the plugin.
+
+### The article page
+
+`/{panel}/help/{path}` follows the article page of the TED Help centre, in Portuguese, with Filament colour
+variables only (light and dark follow the panel):
+
+- Breadcrumb (Início, product, folders, title), then a toolbar: collapse the index, "Copiar ligação", "Partilhar",
+  "Descarregar" (PDF through the print dialog, `.md`, "Copiar o texto") and collapse "Nesta página".
+- "Índice": the tree of the top folder of the article. A `meta.json` in a folder sets its `title` and the order of
+  its `pages` (`...` is the rest, `---Title---` a separator); a folder with `index.md` opens that page.
+- Title, the meta line ("Actualizado a ...", module, roles), the text with anchors on the headings, copy buttons on
+  code blocks, previous and next, and "Nesta página" with a line and a dot that follow the scroll.
+- "Foi útil?": Sim/Não, with a comment after Não. Votes go to the table `filament_help_votes` (one per user and
+  article, the user id comes from the panel). Routes: `help-api/votes` (POST, throttled).
+- `.md` and "Copiar o texto" are offered only for `acesso: publico` articles, served by `help-api/markdown/{path}`.
+- `FilamentHelpPlugin::make()->productName('Store')` names the product in the breadcrumb (default: the product slug).
+- Lessons keep their layout: player, "Percurso" and the same bars.
 
 ## Lessons (video)
 
@@ -235,7 +258,7 @@ php artisan help:manifest              # the tags the panel has drawn, as JSON
 `LocalSource` keeps a cached index and rebuilds it when any file of the folder changes, so an edited `.md` shows
 up with no cache to clear. To use another source, implement `Filament\Help\Contracts\HelpSource`
 (`topicsFor`, `hotspotsFor`, `toursFor`, `article`, `search`); to inspect it with `help:check` and show lessons,
-implement `InspectableSource` (which adds `lessons()` and `lesson()`).
+implement `InspectableSource` (which adds `lessons()`, `lesson()` and `folders()`, the `meta.json` of each folder).
 
 ## Testing
 

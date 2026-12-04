@@ -22,7 +22,7 @@ class FilamentHelpServiceProvider extends PackageServiceProvider
             ->name('filament-help')
             ->hasViews()
             ->hasTranslations()
-            ->hasMigration('create_filament_help_lesson_progress_table')
+            ->hasMigrations(['create_filament_help_lesson_progress_table', 'create_filament_help_votes_table'])
             ->runsMigrations()
             ->hasCommands([CheckCommand::class, ManifestCommand::class]);
     }

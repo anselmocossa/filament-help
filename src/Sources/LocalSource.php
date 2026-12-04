@@ -197,6 +197,11 @@ class LocalSource implements InspectableSource
         return $this->index()['errors'];
     }
 
+    public function folders(): array
+    {
+        return $this->index()['folders'] ?? [];
+    }
+
     public function duplicates(): array
     {
         return $this->index()['duplicates'];
@@ -264,12 +269,12 @@ class LocalSource implements InspectableSource
     }
 
     /**
-     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
+     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, folders: array<string, array{title: ?string, pages: ?array<int, string>}>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
      */
     protected function index(): array
     {
         $signature = $this->signature();
-        $key = 'filament-help:index:'.md5($this->path);
+        $key = 'filament-help:index:v2:'.md5($this->path);
         $cached = Cache::get($key);
 
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
@@ -328,12 +333,12 @@ class LocalSource implements InspectableSource
     }
 
     /**
-     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
+     * @return array{articles: array<string, array<string, mixed>>, lessons: array<string, array<string, mixed>>, courses: array<string, array<string, mixed>>, folders: array<string, array{title: ?string, pages: ?array<int, string>}>, tours: array<string, array<string, mixed>>, hotspots: array<string, array{text: string, article: string}>, duplicates: array<string, array<int, string>>, errors: array<int, array{file: string, message: string}>}
      */
     protected function build(): array
     {
         $root = rtrim(str_replace('\\', '/', (string) realpath($this->path)), '/');
-        $index = ['articles' => [], 'lessons' => [], 'courses' => [], 'tours' => [], 'hotspots' => [], 'duplicates' => [], 'errors' => []];
+        $index = ['articles' => [], 'lessons' => [], 'courses' => [], 'folders' => [], 'tours' => [], 'hotspots' => [], 'duplicates' => [], 'errors' => []];
         $definitions = [];
 
         foreach ($this->files() as $file) {
@@ -383,6 +388,8 @@ class LocalSource implements InspectableSource
                 updated: Frontmatter::date($meta['actualizado'] ?? $meta['updated'] ?? null),
                 screens: $screens,
                 hotspots: $hotspots,
+                funcoes: $this->strings($meta['funcoes'] ?? []),
+                aviso: is_scalar($meta['aviso'] ?? null) ? trim((string) $meta['aviso']) : '',
             ))->toArray();
 
             foreach ($hotspots as $tag => $text) {
@@ -443,6 +450,8 @@ class LocalSource implements InspectableSource
             screens: $this->strings($meta['screens'] ?? []),
             video: $clean,
             duration: is_scalar($duration) && trim((string) $duration) !== '' ? trim((string) $duration) : null,
+            funcoes: $this->strings($meta['funcoes'] ?? []),
+            aviso: is_scalar($meta['aviso'] ?? null) ? trim((string) $meta['aviso']) : '',
         ))->toArray();
     }
 
@@ -454,6 +463,15 @@ class LocalSource implements InspectableSource
     protected function addCourse(array &$index, string $path, string $json): void
     {
         $meta = json_decode($json, true);
+
+        // Every valid meta.json also names its folder and orders its articles (the index tree).
+        if (is_array($meta)) {
+            $folder = dirname($path);
+            $index['folders'][$folder === '.' ? '' : $folder] = [
+                'title' => is_scalar($meta['title'] ?? null) && trim((string) $meta['title']) !== '' ? trim((string) $meta['title']) : null,
+                'pages' => is_array($meta['pages'] ?? null) ? $this->strings($meta['pages']) : null,
+            ];
+        }
 
         if (! is_array($meta) || ! is_array($meta['pages'] ?? null)) {
             // A meta.json without `pages` is not a course (it may be for something else).
@@ -493,7 +511,7 @@ class LocalSource implements InspectableSource
 
                 if (isset($index['lessons'][$lessonPath])) {
                     $paths[] = $lessonPath;
-                } else {
+                } elseif (! isset($index['articles'][$lessonPath])) {
                     $index['errors'][] = ['file' => $course['file'], 'message' => "The page [{$page}] is not a lesson (`formato: aula`) in this folder."];
                 }
             }

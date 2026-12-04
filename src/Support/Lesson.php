@@ -27,8 +27,10 @@ class Lesson extends Article
         public readonly ?string $duration = null,
         public readonly ?array $course = null,
         public readonly int $position = 0,
+        array $funcoes = [],
+        string $aviso = '',
     ) {
-        parent::__construct($path, $title, $description, $body, $modulo, $acesso, $updated, $screens, $hotspots);
+        parent::__construct($path, $title, $description, $body, $modulo, $acesso, $updated, $screens, $hotspots, $funcoes, $aviso);
     }
 
     /**
@@ -67,6 +69,8 @@ class Lesson extends Article
             duration: $data['duration'] ?? null,
             course: $data['course'] ?? null,
             position: (int) ($data['position'] ?? 0),
+            funcoes: $data['funcoes'] ?? [],
+            aviso: $data['aviso'] ?? '',
         );
     }
 }

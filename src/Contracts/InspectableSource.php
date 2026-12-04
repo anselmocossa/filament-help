@@ -55,6 +55,14 @@ interface InspectableSource extends HelpSource
     public function duplicates(): array;
 
     /**
+     * The `meta.json` of each folder, for the index tree: folder => ['title' => ?, 'pages' => ?]. The
+     * root folder is ''. `pages` is the order of the folder (`...` is the rest, `---Title---` a separator).
+     *
+     * @return array<string, array{title: ?string, pages: ?array<int, string>}>
+     */
+    public function folders(): array;
+
+    /**
      * The article that gives the text of a hotspot.
      */
     public function articleForHotspot(string $tag): ?Article;

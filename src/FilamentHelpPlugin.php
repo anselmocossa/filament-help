@@ -8,9 +8,11 @@ use Filament\Facades\Filament;
 use Filament\Help\Contracts\HelpSource;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\Http\Controllers\AssetController;
+use Filament\Help\Http\Controllers\MarkdownController;
 use Filament\Help\Http\Controllers\ProgressController;
 use Filament\Help\Http\Controllers\SearchController;
 use Filament\Help\Http\Controllers\VideoController;
+use Filament\Help\Http\Controllers\VoteController;
 use Filament\Help\Pages\HelpArticle;
 use Filament\Help\Sources\LocalSource;
 use Filament\Help\Support\Article;
@@ -26,6 +28,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 
 /**
  * Help inside the panel, from .md files: a ? button that opens a dark side panel
@@ -46,6 +49,8 @@ class FilamentHelpPlugin implements Plugin
     protected ?string $panelId = null;
 
     protected ?HelpSource $source = null;
+
+    protected ?string $productName = null;
 
     protected string|Closure|null $articleUrl = null;
 
@@ -89,6 +94,22 @@ class FilamentHelpPlugin implements Plugin
     public function getProduct(): string
     {
         return $this->product ?? $this->panelId ?? 'app';
+    }
+
+    /**
+     * The name of the product in the breadcrumb of the article page ("Home > Store > ..."). Defaults to the
+     * product slug written as a title.
+     */
+    public function productName(?string $name): static
+    {
+        $this->productName = $name;
+
+        return $this;
+    }
+
+    public function getProductName(): string
+    {
+        return $this->productName ?? Str::headline($this->getProduct());
     }
 
     public function source(HelpSource $source): static
@@ -313,6 +334,8 @@ class FilamentHelpPlugin implements Plugin
             Route::get('help-api/video/{path}', VideoController::class)->where('path', '.+')->middleware('signed:relative')->name('help-api.video');
             Route::get('help-api/progress', [ProgressController::class, 'show'])->name('help-api.progress');
             Route::post('help-api/progress', [ProgressController::class, 'store'])->name('help-api.progress.store');
+            Route::post('help-api/votes', [VoteController::class, 'store'])->middleware('throttle:30,1')->name('help-api.votes.store');
+            Route::get('help-api/markdown/{path}', MarkdownController::class)->where('path', '.+')->name('help-api.markdown');
         });
 
         $panel->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => $this->renderHead());

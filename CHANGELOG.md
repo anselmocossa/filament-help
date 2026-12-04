@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- The article page is now a copy of the TED Help centre one: breadcrumb, toolbar (index and "Nesta página"
+  collapse, "Copiar ligação", "Partilhar", "Descarregar" with PDF, `.md` and "Copiar o texto"), the "Índice" tree,
+  title, meta line, prev/next, "Nesta página" with a line and dot that follow the scroll, and the "Foi útil?" card.
+  Light and dark with Filament variables, print CSS for the PDF.
+- Votes: the migration `filament_help_votes` (loaded and publishable) and the route `help-api/votes`.
+- The route `help-api/markdown/{path}` for the `.md` download and "Copiar o texto" (public articles only).
+- `productName()`, the `funcoes` and `aviso` front matter, and folder `meta.json` (`title`, `pages`, `...`,
+  `---Sep---`) for the index tree; `InspectableSource::folders()`.
+- Heading ids with the GitHub slug rules, heading anchors, copy buttons on code and scrollable tables.
+- A rich example article (`clientes/conta-corrente.md`) linked to a demo screen.
+
 - Video lessons ("aulas"), in the format of the TED Help centre: `.md` files with `formato: aula`, `video`,
   `duracao`, `modulo`, `acesso` and optional `screens`, grouped in courses by a `meta.json` with `pages`.
   Cards in the Learning tab (play icon, title, description, duration, a check once watched) in course order, for the

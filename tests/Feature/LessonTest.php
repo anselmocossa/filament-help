@@ -85,7 +85,7 @@ it('renders the lesson page with the player, the body and the course path', func
         ->toContain('1:03')
         ->toContain('Marcar como vista')
         ->toContain('Seguinte')
-        ->toContain('<h2 id="passo-a-passo">Passo a passo</h2>')
+        ->toContain('<h2 id="passo-a-passo" class="fi-help-heading"><a data-card href="#passo-a-passo">Passo a passo</a>')
         ->toContain('Percurso')
         ->toContain('Primeiros passos')
         ->toContain('0 de 2 vistas')
