@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- `articleUrl()` is optional and takes a base URL string (the article path without `.md` is added to it), a
+  Closure, or null; without it articles open in the plugin's own page inside the panel.
 - Help inside Filament v4 and v5 panels, read from `.md` files: `FilamentHelpPlugin::make()` with `product()`,
   `source()`, `articleUrl()`, `visibleUsing()`, `helpMode()`, `guidedTour()` and `manifest()`.
 - Tags: every screen of the panel gets `data-help-screen`, and fields, columns, actions and infolist entries get

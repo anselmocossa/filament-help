@@ -133,6 +133,19 @@ it('filters articles with visibleUsing and can open them outside the panel', fun
     helpPlugin()->visibleUsing(null)->articleUrl(null);
 });
 
+it('opens articles on an external help site from a base url, and inside the panel without one', function () {
+    helpPlugin()->articleUrl('https://help.example.com/store/');
+
+    expect($this->get('/admin/products')->getContent())
+        ->toContain('href="https://help.example.com/store/produtos/stock"');
+
+    helpPlugin()->articleUrl(null);
+
+    expect($this->get('/admin/products')->getContent())
+        ->not->toContain('https://help.example.com/store/')
+        ->toContain('/admin/help/produtos/stock.md');
+});
+
 it('leaves out the dots and the tours when they are switched off', function () {
     helpPlugin()->helpMode(false)->guidedTour(false);
 

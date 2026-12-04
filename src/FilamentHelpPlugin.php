@@ -43,7 +43,7 @@ class FilamentHelpPlugin implements Plugin
 
     protected ?HelpSource $source = null;
 
-    protected ?Closure $articleUrl = null;
+    protected string|Closure|null $articleUrl = null;
 
     protected ?Closure $visibleUsing = null;
 
@@ -102,13 +102,19 @@ class FilamentHelpPlugin implements Plugin
     }
 
     /**
-     * Where an article opens. Return null to open it inside the panel.
+     * Where an article opens. Optional: without it (or when it gives null) the article opens in the
+     * plugin's own page inside the panel.
      *
-     * @param  Closure(Article): ?string | null  $callback
+     * A string is the base of an external help site: the article path without ".md" is added to it
+     * ("https://help.example.com/store" + "clientes/registar-cliente.md" gives
+     * "https://help.example.com/store/clientes/registar-cliente"). A Closure receives the Article
+     * and returns the full URL, or null to keep that article inside the panel.
+     *
+     * @param  string|Closure(Article): ?string|null  $url
      */
-    public function articleUrl(?Closure $callback): static
+    public function articleUrl(string|Closure|null $url): static
     {
-        $this->articleUrl = $callback;
+        $this->articleUrl = $url;
 
         return $this;
     }
@@ -208,7 +214,11 @@ class FilamentHelpPlugin implements Plugin
      */
     public function articleLink(Article $article): array
     {
-        $custom = $this->articleUrl ? ($this->articleUrl)($article) : null;
+        $custom = match (true) {
+            $this->articleUrl instanceof Closure => ($this->articleUrl)($article),
+            is_string($this->articleUrl) && filled($this->articleUrl) => rtrim($this->articleUrl, '/').'/'.ltrim(preg_replace('/\.md$/', '', $article->path), '/'),
+            default => null,
+        };
 
         if (filled($custom)) {
             return ['url' => $custom, 'external' => true];

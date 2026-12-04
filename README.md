@@ -69,7 +69,7 @@ $panel->plugin(
 FilamentHelpPlugin::make()
     ->product('store')                                   // first part of every screen and tag; default: the panel id
     ->source(LocalSource::make($folder)->name('Help'))   // where the .md files are
-    ->articleUrl(fn (Article $a) => 'https://help.example.com/'.$a->path) // open outside the panel
+    ->articleUrl('https://help.example.com/store')        // optional: open articles on your help site
     ->visibleUsing(fn (Article $a, $user) => true)       // who sees each article
     ->learningCenterUrl('https://learn.example.com')     // "Learning center" button; null or omitted hides it
     ->communityUrl(fn () => 'https://community.example.com') // "Community" button; string, Closure or null
@@ -77,6 +77,12 @@ FilamentHelpPlugin::make()
     ->guidedTour()                                       // the tours; on by default
     ->manifest();                                        // record the tags drawn (see help:check); on by default
 ```
+
+`articleUrl()` is optional. Without it, "What is this app?", "Learn more" and the learning cards open the
+article in the plugin's own page inside the panel. With a string, they open on your help site: the article path
+without `.md` is added to the base (`clientes/registar-cliente.md` gives
+`https://help.example.com/store/clientes/registar-cliente`). With a Closure you build each URL yourself, and
+returning null keeps that article inside the panel.
 
 Without `visibleUsing()` only articles with `acesso: publico` (or no `acesso`) are shown. With it, the closure
 decides for every article.
