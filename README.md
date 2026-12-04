@@ -7,7 +7,8 @@ reads, tags and shows.
 
 - No change to your resources: the plugin tags fields, columns, actions and entries by itself.
 - The panel pushes the page (no backdrop), can collapse to a thin rail and remembers its state during the session.
-- Colours only from Filament's colour variables (`gray` for the dark panel, `success` for the help), so your theme wins.
+- Colours only from Filament's colour variables (`gray` for the dark panel, `success` for the help), so your theme wins,
+  and each can be changed with `color()`, `hotspotColor()` and `panelColor()`.
 - One small CSS file and one small script, served by `FilamentAsset`. No npm dependency.
 - Markdown is rendered with no raw HTML. Article and image paths cannot leave the help folder.
 
@@ -28,8 +29,12 @@ the callout on the field, and the other way round.*
 *Guided tour: dim overlay, highlighted field, "Step 1 of 4", previous, next and end.*
 
 ![Article](art/article.png)
-*An article inside the panel, laid out like the TED Help centre: breadcrumb, toolbar, the "Índice" tree on the left,
-the text, previous and next, and "Nesta página" with the "Foi útil?" card on the right.*
+*An article inside the panel, laid out like the TED Help centre: the toolbar inside the page columns, the "Índice"
+tree on the left, the text, previous and next, and "Nesta página" with the "Foi útil?" card on the right. The help
+panel starts closed on this page.*
+
+![Custom colours](art/colors.png)
+*The same screen with `->color('info')`, `->hotspotColor('#e11d48')` and `->panelColor('slate')`.*
 
 ![Article, dark mode](art/article-dark.png)
 *The same page in dark mode, with the "Descarregar" menu open.*
