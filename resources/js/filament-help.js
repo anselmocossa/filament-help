@@ -228,6 +228,12 @@
 
         readUi();
 
+        // On the help page itself the topics are what is on screen: the panel starts closed there. The
+        // saved state is kept, so it opens again on the next screen; the ? button still opens it here.
+        if ($('[data-help-doc]')) {
+            state.ui.open = false;
+        }
+
         var empty = $('[data-help-search]');
 
         if (empty) {
