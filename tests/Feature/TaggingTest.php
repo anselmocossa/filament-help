@@ -76,7 +76,8 @@ it('renders the ? button with an aria-label and the assets', function () {
     $html = pageHtml('/admin');
 
     expect($html)
-        ->toContain('class="fi-help-trigger"')
+        ->toContain('fi-help-trigger')
+        ->toContain('data-help-trigger')
         ->toContain('aria-label="Ajuda"')
         ->toContain('filament-help');
 });

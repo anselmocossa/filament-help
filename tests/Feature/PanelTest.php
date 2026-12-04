@@ -11,27 +11,75 @@ function helpPlugin(): FilamentHelpPlugin
 
 beforeEach(fn () => signIn());
 
-it('lists the topics of the screen in the side panel (CA-02)', function () {
+it('renders the dark panel with the Topics tab (CA-02)', function () {
     $html = $this->get('/admin/products/create')->assertOk()->getContent();
 
     expect($html)
         ->toContain('Tópicos de ajuda')
-        ->toContain('Neste ecrã')
-        ->toContain('Criar um produto')
-        ->toContain('Como registar um produto novo com nome, preço e stock.')
-        ->toContain('Ler o artigo completo')
-        ->toContain('Ajuda disponível')
-        ->toContain('Visita guiada')
-        ->toContain('Pesquisar na ajuda')
-        ->toContain('Fonte: Ficheiros de ajuda')
-        ->not->toContain('Controlar o stock</summary>');
+        ->toContain('placeholder="Pesquisar tópicos de ajuda"')
+        ->toContain('data-help-list')
+        ->toContain('data-help-tab-button="topics"')
+        ->toContain('data-help-tab-button="learning"')
+        ->toContain('data-help-collapse')
+        ->toContain('data-help-close')
+        ->toContain('data-help-trigger')
+        ->not->toContain('Ajuda disponível')
+        ->not->toContain('data-help-banner')
+        ->not->toContain('Neste ecrã')
+        ->not->toContain('Relacionados')
+        ->not->toContain('Fonte:')
+        ->not->toContain('data-help-start-mode')
+        ->not->toContain('data-help-start-tour');
 });
 
-it('lists related articles of the same module', function () {
+it('offers "What is this app?" with the first article of the screen', function () {
     $html = $this->get('/admin/products/create')->getContent();
 
-    expect($html)->toContain('Relacionados')
-        ->and($html)->toContain('Controlar o stock');
+    expect($html)
+        ->toContain('data-help-article')
+        ->toContain('O que é este app?')
+        ->toContain('/admin/help/produtos/criar-produto.md');
+});
+
+it('hides "What is this app?" on a screen with no article', function () {
+    $html = $this->get('/admin')->assertOk()->getContent();
+
+    expect($html)
+        ->not->toContain('data-help-article')
+        ->toContain('data-help-search');
+});
+
+it('lists tours and articles of the same module in the Learning tab', function () {
+    $html = $this->get('/admin/products/create')->getContent();
+
+    expect($html)
+        ->toContain('Aprendizagem')
+        ->toContain('data-help-tour-choice="0"')
+        ->toContain('Criar o primeiro produto')
+        ->toContain('Controlar o stock')
+        ->toContain('mailto:?subject=Controlar%20o%20stock&amp;body=')
+        ->toContain('Partilhar por email');
+});
+
+it('shows the Learning center and Community buttons only with a URL', function () {
+    $html = $this->get('/admin/products/create')->getContent();
+
+    expect($html)->not->toContain('Centro de aprendizagem')->not->toContain('Comunidade');
+
+    helpPlugin()->learningCenterUrl('https://learn.example.com')->communityUrl(fn () => 'https://community.example.com');
+
+    $html = $this->get('/admin/products/create')->getContent();
+
+    expect($html)
+        ->toContain('href="https://learn.example.com"')
+        ->toContain('Centro de aprendizagem')
+        ->toContain('href="https://community.example.com"')
+        ->toContain('Comunidade')
+        ->toContain('target="_blank"');
+
+    helpPlugin()->learningCenterUrl(null)->communityUrl(null);
+
+    expect($this->get('/admin/products/create')->getContent())->not->toContain('Centro de aprendizagem');
 });
 
 it('says there is no help for a screen with none, and still offers the search', function () {
@@ -39,9 +87,7 @@ it('says there is no help for a screen with none, and still offers the search', 
 
     expect($html)
         ->toContain('Ainda não há ajuda para este ecrã.')
-        ->toContain('data-help-search')
-        ->not->toContain('data-help-start-mode')
-        ->not->toContain('data-help-start-tour');
+        ->toContain('data-help-search');
 });
 
 it('hands the script the hotspot texts and the tours (CA-03, CA-04)', function () {
@@ -55,6 +101,7 @@ it('hands the script the hotspot texts and the tours (CA-03, CA-04)', function (
         ->and($payload['hotspots']['store.products.form.price']['url'])->toEndWith('/admin/help/produtos/criar-produto.md')
         ->and($payload['tours'][0]['steps'])->toHaveCount(3)
         ->and($payload['labels']['step'])->toBe('Passo :n de :m')
+        ->and($payload['labels']['definition'])->toBe('Definição')
         ->and($payload['searchUrl'])->toEndWith('/admin/help-api/search');
 });
 
@@ -91,7 +138,7 @@ it('leaves out the dots and the tours when they are switched off', function () {
 
     $html = $this->get('/admin/products/create')->getContent();
 
-    expect($html)->not->toContain('data-help-start-mode')->not->toContain('data-help-start-tour');
+    expect($html)->not->toContain('data-help-tour-choice');
 
     preg_match('#<script type="application/json" data-help-payload>(.*?)</script>#s', $html, $matches);
 

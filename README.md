@@ -1,29 +1,49 @@
 # Filament Help
 
-In-panel help for Filament v4 and v5, in the spirit of the "help topics" of SAP Fiori. A `?` button in the topbar opens a
-side panel with the topics of the current screen, **Help available** puts `?` dots on fields, columns and
-actions, and **Guided tour** walks the screen step by step. All the text comes from `.md` files: the plugin only
+In-panel help for Filament v4 and v5, in the spirit of the in-app help of SAP Fiori. A `?` icon in the topbar opens a
+dark panel docked at the right edge: the **Help topics** tab lists the `?` dots of the screen, the **Learning** tab
+offers the guided tours and the articles of the same module. All the text comes from `.md` files: the plugin only
 reads, tags and shows.
 
 - No change to your resources: the plugin tags fields, columns, actions and entries by itself.
-- Colours only from Filament's colour variables (`success` for the help, `gray` for the rest), so your theme wins.
-  Dark mode works.
+- The panel pushes the page (no backdrop), can collapse to a thin rail and remembers its state during the session.
+- Colours only from Filament's colour variables (`gray` for the dark panel, `success` for the help), so your theme wins.
 - One small CSS file and one small script, served by `FilamentAsset`. No npm dependency.
 - Markdown is rendered with no raw HTML. Article and image paths cannot leave the help folder.
 
 ## Screenshots
 
-![The topics panel](art/topics-panel.png)
-*The "Help topics" panel: search, Help available, Guided tour, the topics of the screen and related articles.*
+![Help topics](art/topics-panel.png)
+*Help topics tab: search, "What is this app?", one row per `?` of the screen. The selected row turns green and opens
+the callout on the field, and the other way round.*
 
-![Help mode](art/help-mode.png)
-*Help available: the green banner, `?` dots only where there is text, and the popover with "Learn more".*
+![Learning](art/learning-panel.png)
+*Learning tab: Learning center and Community buttons, then the guided tours and articles of the module, each with a
+"Share by email" link.*
+
+![Collapsed panel](art/collapsed.png)
+*Collapsed to the rail: the page gets the space back and the `?` dots stay visible.*
 
 ![Guided tour](art/guided-tour.png)
 *Guided tour: dim overlay, highlighted field, "Step 1 of 4", previous, next and end.*
 
 ![Article](art/article.png)
 *An article inside the panel, with the table of contents and related articles.*
+
+## How the panel works
+
+- **Topbar `?`**: a plain outline icon button, like the other topbar icon buttons. It opens and closes the panel.
+- **Rail** (right edge, top to bottom): close, Help topics, Learning, collapse. The active tab has a green bar.
+  Close removes the panel and the dots. Collapse keeps only the rail.
+- **Opening the panel turns the `?` dots on** while the Help topics tab is active (open or collapsed). In the
+  Learning tab they are hidden. There is no separate switch and no banner.
+- **Help topics**: search (filters the list), "What is this app?" (opens the first article of the screen; hidden
+  when there is none) and one row per `?` present on the screen. Clicking a row, or a `?` on the page, selects both
+  and opens the callout (heading "Definition", the text and, when it comes from an article, "Learn more"). Esc
+  closes the callout.
+- **Learning**: the "Learning center" and "Community" buttons (hidden without a URL), then cards for the guided
+  tours of the screen (click to start; the panel collapses so the tour is visible) and the articles of the same
+  `modulo`. The envelope on each card is a `mailto:` link ("Share by email").
 
 ## Installation
 
@@ -51,6 +71,8 @@ FilamentHelpPlugin::make()
     ->source(LocalSource::make($folder)->name('Help'))   // where the .md files are
     ->articleUrl(fn (Article $a) => 'https://help.example.com/'.$a->path) // open outside the panel
     ->visibleUsing(fn (Article $a, $user) => true)       // who sees each article
+    ->learningCenterUrl('https://learn.example.com')     // "Learning center" button; null or omitted hides it
+    ->communityUrl(fn () => 'https://community.example.com') // "Community" button; string, Closure or null
     ->helpMode()                                         // the ? dots; on by default
     ->guidedTour()                                       // the tours; on by default
     ->manifest();                                        // record the tags drawn (see help:check); on by default

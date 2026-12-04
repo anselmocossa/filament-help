@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\HtmlString;
 
 /**
- * Help inside the panel, from .md files: a ? button with a topics side panel,
- * ? dots on fields, columns and actions, and guided tours.
+ * Help inside the panel, from .md files: a ? button that opens a dark side panel
+ * (help topics and learning), ? dots on fields, columns and actions, and guided tours.
  *
  *     ->plugin(
  *         FilamentHelpPlugin::make()
@@ -46,6 +46,10 @@ class FilamentHelpPlugin implements Plugin
     protected ?Closure $articleUrl = null;
 
     protected ?Closure $visibleUsing = null;
+
+    protected string|Closure|null $learningCenterUrl = null;
+
+    protected string|Closure|null $communityUrl = null;
 
     protected bool $hasHelpMode = true;
 
@@ -122,7 +126,41 @@ class FilamentHelpPlugin implements Plugin
     }
 
     /**
-     * The ? dots on fields, columns and actions ("Ajuda disponível").
+     * The "Learning center" button of the Learning tab. Null hides it.
+     */
+    public function learningCenterUrl(string|Closure|null $url): static
+    {
+        $this->learningCenterUrl = $url;
+
+        return $this;
+    }
+
+    public function getLearningCenterUrl(): ?string
+    {
+        $url = value($this->learningCenterUrl);
+
+        return filled($url) ? (string) $url : null;
+    }
+
+    /**
+     * The "Community" button of the Learning tab. Null hides it.
+     */
+    public function communityUrl(string|Closure|null $url): static
+    {
+        $this->communityUrl = $url;
+
+        return $this;
+    }
+
+    public function getCommunityUrl(): ?string
+    {
+        $url = value($this->communityUrl);
+
+        return filled($url) ? (string) $url : null;
+    }
+
+    /**
+     * The ? dots on fields, columns and actions, shown while the panel is open.
      */
     public function helpMode(bool $condition = true): static
     {

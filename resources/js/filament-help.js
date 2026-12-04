@@ -1,8 +1,8 @@
 /*
- * filament-help: the topics panel, the ? dots (help mode) and the guided tour.
- * Plain JavaScript, no dependencies. The server renders the panel and a JSON
- * payload (dots, tours, texts) on every page; this script wires them up and
- * survives Livewire's SPA navigation and re-renders.
+ * filament-help: the dark help panel (topics and learning), the ? dots and the
+ * guided tour. Plain JavaScript, no dependencies. The server renders the panel
+ * and a JSON payload (dots, tours, texts) on every page; this script wires them
+ * up and survives Livewire's SPA navigation and re-renders.
  */
 (function () {
     'use strict';
@@ -11,20 +11,21 @@
         return;
     }
 
-    var MODE_KEY = 'filament-help:mode';
-    var UI_SELECTOR = '.fi-help-ui, .fi-help-dots, .fi-help-popover, .fi-help-tour';
+    var UI_KEY = 'filament-help:ui';
+    var UI_SELECTOR = '.fi-help-ui, .fi-help-dots, .fi-help-callout, .fi-help-popover, .fi-help-tour';
 
     var state = {
         config: null,
-        mode: false,
-        popover: null, // { node, anchor, dot }
+        ui: { open: false, collapsed: false, tab: 'topics' },
+        selected: null, // tag of the selected topic
+        query: '',
+        listKey: '',
+        popover: null, // { node, dot, tag }
         tour: null, // { steps, index, node, hole, pop }
         lastFocus: null,
         layer: null,
         observer: null,
         frame: 0,
-        searchTimer: 0,
-        searchToken: 0,
     };
 
     var dots = new Map(); // target element -> { dot, tag }
@@ -113,6 +114,107 @@
         return label || String(tag).split('.').pop();
     }
 
+    // Buttons, links and actions get the dot above them; fields and columns at the top right.
+    function isAction(target, tag) {
+        return /\.actions\./.test(tag) || /^(BUTTON|A)$/.test(target.tagName) || !!target.closest('.fi-ac-action, .fi-btn');
+    }
+
+    function normalise(value) {
+        return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+    }
+
+    /* Panel state: open, collapsed, tab. Remembered for the session. */
+
+    function readUi() {
+        try {
+            var saved = JSON.parse(window.sessionStorage.getItem(UI_KEY) || 'null');
+
+            if (saved && typeof saved === 'object') {
+                state.ui = {
+                    open: !!saved.open,
+                    collapsed: !!saved.collapsed,
+                    tab: saved.tab === 'learning' ? 'learning' : 'topics',
+                };
+            }
+        } catch (error) {}
+    }
+
+    function setUi(patch) {
+        Object.keys(patch).forEach(function (key) {
+            state.ui[key] = patch[key];
+        });
+
+        try {
+            window.sessionStorage.setItem(UI_KEY, JSON.stringify(state.ui));
+        } catch (error) {}
+
+        applyUi();
+    }
+
+    function dotsOn() {
+        return !!state.config && state.ui.open && state.ui.tab === 'topics';
+    }
+
+    function applyUi() {
+        var root = document.documentElement;
+        var node = $('[data-help-panel]');
+        var ui = state.ui;
+
+        if (node && ui.open) {
+            root.setAttribute('data-fi-help', ui.collapsed ? 'collapsed' : 'open');
+        } else {
+            root.removeAttribute('data-fi-help');
+        }
+
+        if (!node) {
+            return;
+        }
+
+        node.hidden = !ui.open;
+        node.classList.toggle('is-collapsed', ui.collapsed);
+
+        $$('[data-help-tab]', node).forEach(function (section) {
+            section.hidden = section.getAttribute('data-help-tab') !== ui.tab;
+        });
+
+        $$('[data-help-tab-button]', node).forEach(function (button) {
+            var active = button.getAttribute('data-help-tab-button') === ui.tab;
+
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+
+        var collapse = $('[data-help-collapse]', node);
+
+        if (collapse) {
+            collapse.setAttribute('aria-label', text(ui.collapsed ? 'expand' : 'collapse'));
+            collapse.title = text(ui.collapsed ? 'expand' : 'collapse');
+            $('[data-help-collapse-icon="collapse"]', collapse).hidden = ui.collapsed;
+            $('[data-help-collapse-icon="expand"]', collapse).hidden = !ui.collapsed;
+        }
+
+        $$('[data-help-trigger]').forEach(function (button) {
+            button.setAttribute('aria-expanded', ui.open && !ui.collapsed ? 'true' : 'false');
+        });
+
+        if (ui.open) {
+            watch();
+        } else {
+            unwatch();
+        }
+
+        if (!dotsOn()) {
+            closePopover();
+            removeDots();
+        }
+
+        schedule();
+        window.requestAnimationFrame(sync);
+    }
+
     function load() {
         var node = $('[data-help-payload]');
 
@@ -124,182 +226,152 @@
             state.config = null;
         }
 
-        if (!state.config) {
-            return;
+        readUi();
+
+        var empty = $('[data-help-search]');
+
+        if (empty) {
+            empty.value = '';
         }
 
-        var hasDots = Object.keys(state.config.hotspots || {}).length > 0;
-
-        if (hasDots && window.sessionStorage.getItem(MODE_KEY) === '1') {
-            setMode(true);
-        }
+        state.query = '';
+        applyUi();
     }
 
     function cleanup() {
         closePopover();
         endTour(false);
         removeDots();
+        unwatch();
 
-        state.mode = false;
         state.config = null;
+        state.selected = null;
+        state.listKey = '';
     }
 
-    /* Side panel */
+    function togglePanel() {
+        var ui = state.ui;
 
-    function panel() {
-        return $('[data-help-panel]');
-    }
-
-    function openPanel(trigger) {
-        var node = panel();
-
-        if (!node) {
-            return;
-        }
-
-        closePopover();
-        state.lastFocus = trigger || document.activeElement;
-        node.hidden = false;
-        $('[data-help-backdrop]').hidden = false;
-
-        var heading = $('.fi-header-heading');
-        var label = (heading && heading.textContent.trim()) || (state.config && state.config.fallbackLabel) || '';
-
-        $('[data-help-screen-label]', node).textContent = label;
-
-        $$('[data-help-trigger]').forEach(function (button) {
-            button.setAttribute('aria-expanded', 'true');
-        });
-
-        var close = $('[data-help-close]', node);
-
-        if (close) {
-            close.focus();
+        if (!ui.open) {
+            setUi({ open: true, collapsed: false });
+        } else if (ui.collapsed) {
+            setUi({ collapsed: false });
+        } else {
+            closePanel();
         }
     }
 
     function closePanel() {
-        var node = panel();
+        closePopover();
+        state.selected = null;
+        setUi({ open: false, collapsed: false });
+    }
 
-        if (!node || node.hidden) {
-            return;
-        }
+    /* Topics list: one row per ? present on this screen */
 
-        node.hidden = true;
-        $('[data-help-backdrop]').hidden = true;
+    function topicItems() {
+        var hotspots = (state.config && state.config.hotspots) || {};
+        var items = [];
 
-        $$('[data-help-trigger]').forEach(function (button) {
-            button.setAttribute('aria-expanded', 'false');
+        Object.keys(hotspots).forEach(function (tag) {
+            var target = findTarget(tag);
+
+            if (target) {
+                items.push({ tag: tag, title: labelOf(target, tag), text: hotspots[tag].text });
+            }
         });
 
-        resetSearch();
-
-        if (state.lastFocus && state.lastFocus.isConnected && typeof state.lastFocus.focus === 'function') {
-            state.lastFocus.focus();
-        }
+        return items;
     }
 
-    function isPanelOpen() {
-        var node = panel();
+    function renderList() {
+        var list = $('[data-help-list]');
+        var empty = $('[data-help-empty]');
 
-        return !!node && !node.hidden;
-    }
-
-    function togglePanel(trigger) {
-        isPanelOpen() ? closePanel() : openPanel(trigger);
-    }
-
-    /* Search */
-
-    function resetSearch() {
-        var input = $('[data-help-search]');
-
-        if (input) {
-            input.value = '';
-        }
-
-        var topics = $('[data-help-topics]');
-        var results = $('[data-help-results]');
-
-        if (topics) {
-            topics.hidden = false;
-        }
-
-        if (results) {
-            results.hidden = true;
-        }
-    }
-
-    function search(query) {
-        var topics = $('[data-help-topics]');
-        var results = $('[data-help-results]');
-        var list = $('[data-help-results-list]');
-
-        if (!topics || !results || !list) {
+        if (!list || !state.config) {
             return;
         }
 
-        query = query.trim();
+        var items = topicItems();
+        var key = JSON.stringify(items);
 
-        if (query === '' || !state.config || !state.config.searchUrl) {
-            topics.hidden = false;
-            results.hidden = true;
+        if (key !== state.listKey) {
+            state.listKey = key;
+            list.textContent = '';
 
+            items.forEach(function (item) {
+                var row = make('li', 'fi-help-row');
+                var button = make('button', 'fi-help-row-button');
+
+                row.setAttribute('data-help-row', item.tag);
+                button.type = 'button';
+                button.appendChild(make('span', 'fi-help-row-title', item.title));
+                button.appendChild(make('span', 'fi-help-row-text', item.text));
+                row.appendChild(button);
+                list.appendChild(row);
+            });
+        }
+
+        if (empty) {
+            empty.hidden = items.length > 0;
+        }
+
+        markSelected();
+        applyFilter();
+    }
+
+    function applyFilter() {
+        var query = normalise(state.query).trim();
+
+        $$('[data-help-row]').forEach(function (row) {
+            row.hidden = query !== '' && normalise(row.textContent).indexOf(query) === -1;
+        });
+    }
+
+    function markSelected() {
+        $$('[data-help-row]').forEach(function (row) {
+            var on = row.getAttribute('data-help-row') === state.selected;
+
+            row.classList.toggle('is-selected', on);
+            $('button', row).setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+
+        dots.forEach(function (entry) {
+            entry.dot.classList.toggle('is-selected', entry.tag === state.selected);
+        });
+    }
+
+    function select(tag, fromDot) {
+        state.selected = tag;
+        markSelected();
+
+        var row = $('[data-help-row="' + tag.replace(/["\\]/g, '\\$&') + '"]');
+
+        if (row && !row.hidden) {
+            row.scrollIntoView({ block: 'nearest' });
+        }
+
+        if (fromDot) {
             return;
         }
 
-        var token = ++state.searchToken;
+        var target = findTarget(tag);
 
-        window
-            .fetch(state.config.searchUrl + '?q=' + encodeURIComponent(query), {
-                credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            })
-            .then(function (response) {
-                return response.ok ? response.json() : { results: [] };
-            })
-            .then(function (data) {
-                if (token !== state.searchToken) {
-                    return;
-                }
+        if (!target) {
+            return;
+        }
 
-                list.textContent = '';
+        target.scrollIntoView({ block: 'center', inline: 'nearest' });
+        sync();
 
-                if (!data.results || data.results.length === 0) {
-                    list.appendChild(make('p', 'fi-help-empty', text('no_results')));
-                }
+        var entry = dots.get(target);
 
-                (data.results || []).forEach(function (item) {
-                    var details = make('details', 'fi-help-topic');
-                    var summary = make('summary', 'fi-help-topic-title', item.title);
-                    var body = make('div', 'fi-help-topic-body');
-
-                    if (item.description) {
-                        body.appendChild(make('p', null, item.description));
-                    }
-
-                    var link = make('a', 'fi-help-link', text('more') + ' \u2192');
-
-                    link.href = item.url;
-
-                    if (item.external) {
-                        link.target = '_blank';
-                        link.rel = 'noopener';
-                    }
-
-                    body.appendChild(link);
-                    details.appendChild(summary);
-                    details.appendChild(body);
-                    list.appendChild(details);
-                });
-
-                topics.hidden = true;
-                results.hidden = false;
-            })
-            .catch(function () {});
+        if (entry) {
+            openCallout(entry.dot, true);
+        }
     }
 
-    /* Help mode: the ? dots */
+    /* The ? dots */
 
     function ensureLayer() {
         if (!state.layer || !state.layer.isConnected) {
@@ -316,59 +388,6 @@
         if (state.layer) {
             state.layer.remove();
             state.layer = null;
-        }
-
-        if (state.observer) {
-            state.observer.disconnect();
-            state.observer = null;
-        }
-    }
-
-    // A faixa fica por baixo da barra de cima do painel, nunca por cima dela.
-    function placeBanner() {
-        var banner = $('[data-help-banner]');
-
-        var root = document.documentElement;
-
-        if (!banner || banner.hidden) {
-            root.style.removeProperty('--fi-help-banner-height');
-            root.classList.remove('fi-help-mode');
-
-            return;
-        }
-
-        var topbar = $('.fi-topbar') || $('.fi-topbar-ctn');
-        var bottom = topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0;
-
-        banner.style.top = bottom + 'px';
-        // O conteúdo desce a altura da faixa, para ela não tapar as migalhas nem o título.
-        root.style.setProperty('--fi-help-banner-height', banner.offsetHeight + 'px');
-        root.classList.add('fi-help-mode');
-    }
-
-    window.addEventListener('resize', placeBanner);
-    window.addEventListener('scroll', placeBanner, { passive: true });
-    document.addEventListener('livewire:navigated', placeBanner);
-
-    function setMode(on) {
-        state.mode = !!on && !!state.config;
-
-        var banner = $('[data-help-banner]');
-
-        if (banner) {
-            banner.hidden = !state.mode;
-            placeBanner();
-        }
-
-        if (state.mode) {
-            window.sessionStorage.setItem(MODE_KEY, '1');
-            ensureLayer();
-            watch();
-            sync();
-        } else {
-            window.sessionStorage.removeItem(MODE_KEY);
-            closePopover();
-            removeDots();
         }
     }
 
@@ -391,6 +410,13 @@
         state.observer.observe(document.body, { childList: true, subtree: true });
     }
 
+    function unwatch() {
+        if (state.observer) {
+            state.observer.disconnect();
+            state.observer = null;
+        }
+    }
+
     function schedule() {
         if (state.frame) {
             return;
@@ -405,7 +431,13 @@
     }
 
     function sync() {
-        if (!state.mode || !state.config) {
+        if (!state.config || !state.ui.open) {
+            return;
+        }
+
+        renderList();
+
+        if (!dotsOn()) {
             return;
         }
 
@@ -424,8 +456,9 @@
                     dot.type = 'button';
                     dot.setAttribute('data-help-dot', tag);
                     dot.setAttribute('aria-label', text('dot') + ': ' + labelOf(target, tag));
+                    dot.classList.toggle('is-selected', tag === state.selected);
                     layer.appendChild(dot);
-                    entry = { dot: dot, tag: tag };
+                    entry = { dot: dot, tag: tag, action: isAction(target, tag) };
                     dots.set(target, entry);
                 }
 
@@ -435,8 +468,13 @@
                 entry.dot.hidden = !visible;
 
                 if (visible) {
-                    entry.dot.style.left = rect.right + window.scrollX - 12 + 'px';
-                    entry.dot.style.top = rect.top + window.scrollY - 10 + 'px';
+                    if (entry.action) {
+                        entry.dot.style.left = rect.left + rect.width / 2 + window.scrollX - 10 + 'px';
+                        entry.dot.style.top = rect.top + window.scrollY - 24 + 'px';
+                    } else {
+                        entry.dot.style.left = rect.right + window.scrollX - 12 + 'px';
+                        entry.dot.style.top = rect.top + window.scrollY - 10 + 'px';
+                    }
                 }
             });
         });
@@ -449,21 +487,28 @@
         });
     }
 
-    /* Popover of a dot */
+    /* The callout of a dot */
 
-    function placePopover(node, rect) {
+    function placeCallout(node, rect) {
         var margin = 8;
+        var panel = $('[data-help-panel]');
+        var usable = window.innerWidth - (panel && !panel.hidden ? panel.offsetWidth : 0);
         var width = node.offsetWidth;
         var height = node.offsetHeight;
-        var left = Math.min(Math.max(rect.left, margin), Math.max(margin, window.innerWidth - width - margin));
-        var top = rect.bottom + margin;
+        var centre = rect.left + rect.width / 2;
+        var left = Math.min(Math.max(centre - width / 2, margin), Math.max(margin, usable - width - margin));
+        var below = rect.bottom + 10;
+        var above = false;
 
-        if (top + height > window.innerHeight - margin) {
-            top = rect.top - height - margin;
+        if (below + height > window.innerHeight - margin && rect.top - height - 10 > margin) {
+            below = rect.top - height - 10;
+            above = true;
         }
 
+        node.classList.toggle('is-above', above);
         node.style.left = left + 'px';
-        node.style.top = Math.min(Math.max(top, margin), Math.max(margin, window.innerHeight - height - margin)) + 'px';
+        node.style.top = Math.min(Math.max(below, margin), Math.max(margin, window.innerHeight - height - margin)) + 'px';
+        node.style.setProperty('--fi-help-caret', Math.min(Math.max(centre - left, 16), width - 16) + 'px');
     }
 
     function closePopover() {
@@ -473,7 +518,7 @@
         }
     }
 
-    function openPopover(dot) {
+    function openCallout(dot, keep) {
         var tag = dot.getAttribute('data-help-dot');
         var hotspot = state.config && state.config.hotspots[tag];
         var anchor = null;
@@ -492,19 +537,28 @@
 
         closePopover();
 
-        if (reopen) {
+        if (reopen && !keep) {
             return;
         }
 
-        var node = make('div', 'fi-help-popover');
+        var title = labelOf(anchor || dot, tag);
+        var node = make('div', 'fi-help-callout');
+        var header = make('div', 'fi-help-callout-header');
+        var close = make('button', 'fi-help-callout-close', '\u00d7');
+        var body = make('div', 'fi-help-callout-body');
 
         node.setAttribute('role', 'dialog');
-        node.setAttribute('aria-label', labelOf(anchor || dot, tag));
-        node.appendChild(make('h3', 'fi-help-popover-title', labelOf(anchor || dot, tag)));
-        node.appendChild(make('p', 'fi-help-popover-text', hotspot.text));
+        node.setAttribute('aria-label', title);
+        close.type = 'button';
+        close.setAttribute('aria-label', text('close'));
+        close.setAttribute('data-help-callout-close', '');
+        header.appendChild(make('span', 'fi-help-callout-title', title));
+        header.appendChild(close);
+        body.appendChild(make('h3', 'fi-help-callout-heading', text('definition')));
+        body.appendChild(make('p', 'fi-help-callout-text', hotspot.text));
 
         if (hotspot.url) {
-            var more = make('a', 'fi-help-popover-more', text('more') + ' \u2192');
+            var more = make('a', 'fi-help-callout-more', text('more'));
 
             more.href = hotspot.url;
 
@@ -513,28 +567,47 @@
                 more.rel = 'noopener';
             }
 
-            node.appendChild(more);
+            body.appendChild(more);
         }
 
+        node.appendChild(header);
+        node.appendChild(body);
         document.body.appendChild(node);
-        state.popover = { node: node, anchor: anchor, dot: dot };
-        placePopover(node, dot.getBoundingClientRect());
+        state.popover = { node: node, dot: dot, tag: tag };
+        placeCallout(node, dot.getBoundingClientRect());
     }
 
     function followPopover() {
         if (state.popover) {
             if (state.popover.dot.isConnected && !state.popover.dot.hidden) {
-                placePopover(state.popover.node, state.popover.dot.getBoundingClientRect());
+                placeCallout(state.popover.node, state.popover.dot.getBoundingClientRect());
             } else {
                 closePopover();
             }
         }
     }
 
+    /* Popover placement of a tour step */
+
+    function placePopover(node, rect) {
+        var margin = 8;
+        var width = node.offsetWidth;
+        var height = node.offsetHeight;
+        var left = Math.min(Math.max(rect.left, margin), Math.max(margin, window.innerWidth - width - margin));
+        var top = rect.bottom + margin;
+
+        if (top + height > window.innerHeight - margin) {
+            top = rect.top - height - margin;
+        }
+
+        node.style.left = left + 'px';
+        node.style.top = Math.min(Math.max(top, margin), Math.max(margin, window.innerHeight - height - margin)) + 'px';
+    }
+
     /* Guided tour */
 
     function startTour(tour) {
-        closePanel();
+        setUi({ collapsed: true });
         closePopover();
         endTour(false);
 
@@ -687,28 +760,6 @@
         }
     }
 
-    function chooseTour(trigger) {
-        var tours = (state.config && state.config.tours) || [];
-
-        if (tours.length === 0) {
-            return;
-        }
-
-        if (tours.length === 1) {
-            state.lastFocus = trigger;
-            startTour(tours[0]);
-
-            return;
-        }
-
-        var choices = $('[data-help-tour-choices]');
-
-        if (choices) {
-            choices.hidden = !choices.hidden;
-            trigger.setAttribute('aria-expanded', choices.hidden ? 'false' : 'true');
-        }
-    }
-
     /* Events (delegated, so they survive page swaps) */
 
     document.addEventListener('click', function (event) {
@@ -719,11 +770,11 @@
         }
 
         var control = target.closest(
-            '[data-help-trigger], [data-help-close], [data-help-backdrop], [data-help-start-mode], [data-help-start-tour], [data-help-tour-choice], [data-help-exit-mode], [data-help-dot]'
+            '[data-help-trigger], [data-help-close], [data-help-collapse], [data-help-tab-button], [data-help-row] button, [data-help-tour-choice], [data-help-callout-close], [data-help-dot], [data-help-card]'
         );
 
         if (!control) {
-            if (state.popover && !target.closest('.fi-help-popover')) {
+            if (state.popover && !target.closest('.fi-help-callout')) {
                 closePopover();
             }
 
@@ -733,27 +784,41 @@
         if (control.hasAttribute('data-help-dot')) {
             event.preventDefault();
             event.stopPropagation();
-            openPopover(control);
+            select(control.getAttribute('data-help-dot'), true);
+            openCallout(control, false);
         } else if (control.hasAttribute('data-help-trigger')) {
-            togglePanel(control);
-        } else if (control.hasAttribute('data-help-close') || control.hasAttribute('data-help-backdrop')) {
+            state.lastFocus = control;
+            togglePanel();
+        } else if (control.hasAttribute('data-help-close')) {
             closePanel();
-        } else if (control.hasAttribute('data-help-start-mode')) {
-            closePanel();
-            setMode(true);
-        } else if (control.hasAttribute('data-help-exit-mode')) {
-            setMode(false);
-        } else if (control.hasAttribute('data-help-start-tour')) {
-            chooseTour(control);
+        } else if (control.hasAttribute('data-help-collapse')) {
+            setUi({ collapsed: !state.ui.collapsed });
+        } else if (control.hasAttribute('data-help-tab-button')) {
+            closePopover();
+            setUi({ tab: control.getAttribute('data-help-tab-button'), collapsed: false });
+        } else if (control.hasAttribute('data-help-callout-close')) {
+            closePopover();
+        } else if (control.matches('[data-help-row] button')) {
+            select(control.closest('[data-help-row]').getAttribute('data-help-row'), false);
         } else if (control.hasAttribute('data-help-tour-choice')) {
             var tour = state.config && state.config.tours[parseInt(control.getAttribute('data-help-tour-choice'), 10)];
+
+            markCard(control.closest('[data-help-card]'));
 
             if (tour) {
                 state.lastFocus = $('[data-help-trigger]');
                 startTour(tour);
             }
+        } else if (control.hasAttribute('data-help-card')) {
+            markCard(control);
         }
     });
+
+    function markCard(card) {
+        $$('[data-help-card]').forEach(function (other) {
+            other.classList.toggle('is-selected', other === card);
+        });
+    }
 
     document.addEventListener(
         'keydown',
@@ -763,8 +828,6 @@
                     closePopover();
                 } else if (state.tour) {
                     endTour(true);
-                } else if (isPanelOpen()) {
-                    closePanel();
                 } else {
                     return;
                 }
@@ -798,12 +861,8 @@
 
     document.addEventListener('input', function (event) {
         if (event.target instanceof Element && event.target.matches('[data-help-search]')) {
-            var value = event.target.value;
-
-            window.clearTimeout(state.searchTimer);
-            state.searchTimer = window.setTimeout(function () {
-                search(value);
-            }, 250);
+            state.query = event.target.value;
+            applyFilter();
         }
     });
 
@@ -821,9 +880,8 @@
 
     window.FilamentHelp = {
         open: function () {
-            openPanel($('[data-help-trigger]'));
+            setUi({ open: true, collapsed: false });
         },
         close: closePanel,
-        mode: setMode,
     };
 })();

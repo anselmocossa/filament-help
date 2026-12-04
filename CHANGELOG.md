@@ -4,7 +4,7 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - 2026-12-04
+## [1.0.0] - Unreleased
 
 ### Added
 
@@ -15,8 +15,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `LocalSource`: a folder of `.md` files with a YAML header (`screens`, `hotspots`, `modulo`, `acesso`,
   `actualizado`), tours as files with `tipo: visita`, a cached index that follows the files' modification times,
   and a simple search.
-- The `?` button, the "Help topics" side panel with search, topics, related articles and the name of the source.
-- Help mode: `?` dots on the fields, columns and actions that have text, with a popover and "Learn more".
+- The `?` icon button in the topbar and a dark side panel docked at the right edge, in the style of the in-app help
+  of SAP Fiori. It pushes the page, collapses to a vertical rail (close, Help topics, Learning, collapse) and
+  remembers open, collapsed and tab in `sessionStorage`.
+- Help topics tab: search, an outlined "What is this app?" button that opens the first article of the screen, and one
+  row per `?` present on the screen. Rows and `?` dots select each other and open a callout (green header,
+  "Definition", text, "Learn more" when the hotspot comes from an article).
+- Learning tab: "Learning center" and "Community" buttons (`learningCenterUrl()` and `communityUrl()`, each a string,
+  a Closure or null; hidden without a URL) and cards for the guided tours of the screen and the articles of the same
+  module, each with a "Share by email" `mailto:` link.
+- `?` dots on the fields, columns and actions that have text, turned on by opening the panel on the Help topics tab.
+  Dots of buttons and links sit centred above them; the selected one has a dashed ring.
 - Guided tour: dim overlay, highlighted target, "Step N of M", previous, next, finish and end. Steps whose target
   is not on the screen are skipped.
 - Article page inside the panel (`/{panel}/help/{path}`) and an image route confined to the source folder.

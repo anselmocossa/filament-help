@@ -9,8 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * What the help root of a page needs: the topics for the server-rendered
- * list and a JSON payload for the script (dots, tours, search, texts).
+ * What the help root of a page needs: the articles for the Learning tab and a
+ * JSON payload for the script (dots, tours, texts).
  */
 class Payload
 {
@@ -25,14 +25,15 @@ class Payload
         $tours = $plugin->hasGuidedTour() ? $source->toursFor($screen) : collect();
 
         $panel = filament()->getCurrentPanel();
+        $first = $topics->first();
 
         return [
             'screen' => $screen,
-            'topics' => self::items($plugin, $topics),
-            'related' => self::items($plugin, self::related($source, $topics)),
-            'tours' => $tours->map(fn (Tour $tour): array => ['id' => $tour->path, 'title' => $tour->title])->all(),
-            'sourceName' => $source instanceof InspectableSource ? $source->getName() : __('filament-help::help.source.local'),
-            'hasHotspots' => $hotspots !== [],
+            'article' => $first instanceof Article ? $plugin->articleLink($first) : null,
+            'learningCenterUrl' => $plugin->getLearningCenterUrl(),
+            'communityUrl' => $plugin->getCommunityUrl(),
+            'tours' => $tours->map(fn (Tour $tour): array => ['id' => $tour->path, 'title' => $tour->title])->values()->all(),
+            'articles' => self::items($plugin, self::learning($source, $topics)),
             'config' => [
                 'screen' => $screen,
                 'fallbackLabel' => Str::headline(Str::afterLast($screen, '.')),
@@ -58,29 +59,28 @@ class Payload
     }
 
     /**
-     * Articles of the same module as the topics of the screen.
+     * The articles of the screen and the others of the same module.
      *
      * @param  Collection<int, Article>  $topics
      * @return Collection<int, Article>
      */
-    public static function related(mixed $source, Collection $topics): Collection
+    public static function learning(mixed $source, Collection $topics): Collection
     {
-        if (! $source instanceof InspectableSource) {
-            return collect();
+        $others = collect();
+
+        if ($source instanceof InspectableSource) {
+            $modules = $topics->pluck('modulo')->filter()->unique()->all();
+            $paths = $topics->pluck('path')->all();
+
+            if ($modules !== []) {
+                $others = $source->articles()
+                    ->filter(fn (Article $article): bool => in_array($article->modulo, $modules, true)
+                        && ! in_array($article->path, $paths, true)
+                        && $source->canSee($article));
+            }
         }
 
-        $modules = $topics->pluck('modulo')->filter()->unique()->all();
-        $paths = $topics->pluck('path')->all();
-
-        if ($modules === []) {
-            return collect();
-        }
-
-        return $source->articles()
-            ->filter(fn (Article $article): bool => in_array($article->modulo, $modules, true)
-                && ! in_array($article->path, $paths, true)
-                && $source->canSee($article))
-            ->values();
+        return $topics->concat($others)->values();
     }
 
     /**

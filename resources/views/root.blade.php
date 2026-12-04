@@ -1,101 +1,100 @@
 @php
     $json = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    $share = fn (string $title, string $url): string => 'mailto:?subject='.rawurlencode($title).'&body='.rawurlencode(url($url));
+    $here = request()->url();
 @endphp
 
 <div class="fi-help-ui" data-help-root data-help-screen="{{ $screen }}">
     <script type="application/json" data-help-payload>{!! $json !!}</script>
 
-    <div class="fi-help-banner" data-help-banner role="status" hidden>
-        <span>{{ __('filament-help::help.banner.text') }}</span>
-        <button type="button" class="fi-help-banner-exit" data-help-exit-mode>{{ __('filament-help::help.banner.exit') }}</button>
-    </div>
+    <aside class="fi-help-panel" data-help-panel aria-label="{{ __('filament-help::help.panel.title') }}" hidden>
+        <div class="fi-help-content" data-help-content>
+            <section class="fi-help-tab" data-help-tab="topics">
+                <h2 class="fi-help-title">{{ __('filament-help::help.panel.title') }}</h2>
 
-    <div class="fi-help-backdrop" data-help-backdrop hidden></div>
-
-    <aside
-        class="fi-help-panel"
-        data-help-panel
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="fi-help-panel-title"
-        hidden
-    >
-        <header class="fi-help-panel-header">
-            <div>
-                <h2 id="fi-help-panel-title" class="fi-help-panel-title">{{ __('filament-help::help.panel.title') }}</h2>
-                <p class="fi-help-panel-screen" data-help-screen-label></p>
-            </div>
-            <button type="button" class="fi-help-icon-button" data-help-close aria-label="{{ __('filament-help::help.panel.close') }}">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </header>
-
-        <div class="fi-help-panel-body">
-            <input
-                type="search"
-                class="fi-help-search"
-                data-help-search
-                placeholder="{{ __('filament-help::help.panel.search') }}"
-                aria-label="{{ __('filament-help::help.panel.search_label') }}"
-                autocomplete="off"
-            >
-
-            @if ($hasHotspots || count($tours))
-                <div class="fi-help-actions">
-                    @if ($hasHotspots)
-                        <button type="button" class="fi-help-action" data-help-start-mode>
-                            <span class="fi-help-action-dot" aria-hidden="true">?</span>
-                            {{ __('filament-help::help.panel.help_mode') }}
-                        </button>
-                    @endif
-
-                    @if (count($tours))
-                        <button type="button" class="fi-help-action" data-help-start-tour aria-expanded="false">
-                            <span class="fi-help-action-dot" aria-hidden="true">&#9654;</span>
-                            {{ __('filament-help::help.panel.tour') }}
-                        </button>
-                    @endif
+                <div class="fi-help-search-wrap">
+                    <input
+                        type="search"
+                        class="fi-help-search"
+                        data-help-search
+                        placeholder="{{ __('filament-help::help.panel.search') }}"
+                        aria-label="{{ __('filament-help::help.panel.search') }}"
+                        autocomplete="off"
+                    >
                 </div>
 
-                @if (count($tours) > 1)
-                    <ul class="fi-help-tour-choices" data-help-tour-choices hidden>
-                        @foreach ($tours as $index => $tour)
-                            <li><button type="button" data-help-tour-choice="{{ $index }}">{{ $tour['title'] }}</button></li>
-                        @endforeach
-                    </ul>
+                @if ($article)
+                    <div class="fi-help-section">
+                        <a
+                            class="fi-help-outline-button"
+                            data-help-article
+                            href="{{ $article['url'] }}"
+                            @if ($article['external']) target="_blank" rel="noopener" @else wire:navigate @endif
+                        >{{ __('filament-help::help.panel.what_is_this') }}</a>
+                    </div>
                 @endif
-            @endif
 
-            <div data-help-topics>
-                <h3 class="fi-help-section-title">{{ __('filament-help::help.panel.on_screen') }}</h3>
+                <div class="fi-help-scroll">
+                    <ul class="fi-help-list" data-help-list></ul>
+                    <p class="fi-help-empty" data-help-empty hidden>{{ __('filament-help::help.panel.empty') }}</p>
+                </div>
+            </section>
 
-                @forelse ($topics as $topic)
-                    @include('filament-help::topic', ['topic' => $topic])
-                @empty
-                    <p class="fi-help-empty">{{ __('filament-help::help.panel.empty') }}</p>
-                @endforelse
+            <section class="fi-help-tab" data-help-tab="learning" hidden>
+                <h2 class="fi-help-title">{{ __('filament-help::help.panel.learning') }}</h2>
 
-                @if (count($related))
-                    <h3 class="fi-help-section-title">{{ __('filament-help::help.panel.related') }}</h3>
+                <div class="fi-help-scroll">
+                    @if ($learningCenterUrl)
+                        <div class="fi-help-section">
+                            <a class="fi-help-outline-button" href="{{ $learningCenterUrl }}" target="_blank" rel="noopener">{{ __('filament-help::help.panel.learning_center') }}</a>
+                        </div>
+                    @endif
 
-                    <ul class="fi-help-related">
-                        @foreach ($related as $item)
-                            <li>
-                                <a href="{{ $item['url'] }}" @if ($item['external']) target="_blank" rel="noopener" @else wire:navigate @endif>{{ $item['title'] }}</a>
+                    @if ($communityUrl)
+                        <div class="fi-help-section">
+                            <a class="fi-help-outline-button" href="{{ $communityUrl }}" target="_blank" rel="noopener">{{ __('filament-help::help.panel.community') }}</a>
+                        </div>
+                    @endif
+
+                    <ul class="fi-help-cards">
+                        @foreach ($tours as $index => $tour)
+                            <li class="fi-help-card" data-help-card>
+                                <button type="button" class="fi-help-card-main" data-help-tour-choice="{{ $index }}">
+                                    <span class="fi-help-card-title">@include('filament-help::icon', ['name' => 'tour'])<span>{{ $tour['title'] }}</span></span>
+                                </button>
+                                <a class="fi-help-card-share" href="{{ $share($tour['title'], $here) }}" aria-label="{{ __('filament-help::help.panel.share') }}" title="{{ __('filament-help::help.panel.share') }}">@include('filament-help::icon', ['name' => 'envelope'])</a>
+                            </li>
+                        @endforeach
+
+                        @foreach ($articles as $item)
+                            <li class="fi-help-card" data-help-card>
+                                <a
+                                    class="fi-help-card-main"
+                                    href="{{ $item['url'] }}"
+                                    @if ($item['external']) target="_blank" rel="noopener" @else wire:navigate @endif
+                                >
+                                    <span class="fi-help-card-title">@include('filament-help::icon', ['name' => 'document'])<span>{{ $item['title'] }}</span></span>
+                                    @if (filled($item['description']))
+                                        <span class="fi-help-card-text">{{ $item['description'] }}</span>
+                                    @endif
+                                </a>
+                                <a class="fi-help-card-share" href="{{ $share($item['title'], $item['url']) }}" aria-label="{{ __('filament-help::help.panel.share') }}" title="{{ __('filament-help::help.panel.share') }}">@include('filament-help::icon', ['name' => 'envelope'])</a>
                             </li>
                         @endforeach
                     </ul>
-                @endif
-            </div>
-
-            <div data-help-results hidden>
-                <h3 class="fi-help-section-title">{{ __('filament-help::help.panel.results') }}</h3>
-                <div data-help-results-list></div>
-            </div>
+                </div>
+            </section>
         </div>
 
-        <footer class="fi-help-panel-footer">
-            {{ __('filament-help::help.panel.source', ['name' => $sourceName]) }}
-        </footer>
+        <nav class="fi-help-rail" aria-label="{{ __('filament-help::help.panel.title') }}">
+            <button type="button" class="fi-help-rail-button" data-help-close aria-label="{{ __('filament-help::help.panel.close') }}" title="{{ __('filament-help::help.panel.close') }}">@include('filament-help::icon', ['name' => 'x'])</button>
+            <button type="button" class="fi-help-rail-button fi-help-rail-tab" data-help-tab-button="topics" aria-label="{{ __('filament-help::help.panel.title') }}" title="{{ __('filament-help::help.panel.title') }}">@include('filament-help::icon', ['name' => 'chat'])</button>
+            <button type="button" class="fi-help-rail-button fi-help-rail-tab" data-help-tab-button="learning" aria-label="{{ __('filament-help::help.panel.learning') }}" title="{{ __('filament-help::help.panel.learning') }}">@include('filament-help::icon', ['name' => 'cap'])</button>
+            <span class="fi-help-rail-spacer"></span>
+            <button type="button" class="fi-help-rail-button fi-help-rail-collapse" data-help-collapse aria-label="{{ __('filament-help::help.panel.collapse') }}" title="{{ __('filament-help::help.panel.collapse') }}">
+                <span data-help-collapse-icon="collapse">@include('filament-help::icon', ['name' => 'collapse'])</span>
+                <span data-help-collapse-icon="expand" hidden>@include('filament-help::icon', ['name' => 'expand'])</span>
+            </button>
+        </nav>
     </aside>
 </div>
