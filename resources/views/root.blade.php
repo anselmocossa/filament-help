@@ -34,6 +34,18 @@
                     </div>
                 @endif
 
+                @if ($tours !== [])
+                    {{-- The guided tours of the screen live next to its ? topics: both explain what is on the screen. --}}
+                    <div class="fi-help-section fi-help-tours" data-help-tours>
+                        <p class="fi-help-section-label">{{ __('filament-help::help.panel.tours') }}</p>
+                        @foreach ($tours as $index => $tour)
+                            <button type="button" class="fi-help-outline-button fi-help-tour-button" data-help-tour-choice="{{ $index }}">
+                                @include('filament-help::icon', ['name' => 'tour'])<span>{{ $tour['title'] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="fi-help-scroll">
                     <ul class="fi-help-list" data-help-list></ul>
                     <p class="fi-help-empty" data-help-empty hidden>{{ __('filament-help::help.panel.empty') }}</p>
@@ -57,15 +69,6 @@
                     @endif
 
                     <ul class="fi-help-cards">
-                        @foreach ($tours as $index => $tour)
-                            <li class="fi-help-card" data-help-card>
-                                <button type="button" class="fi-help-card-main" data-help-tour-choice="{{ $index }}">
-                                    <span class="fi-help-card-title">@include('filament-help::icon', ['name' => 'tour'])<span>{{ $tour['title'] }}</span></span>
-                                </button>
-                                <a class="fi-help-card-share" href="{{ $share($tour['title'], $here) }}" aria-label="{{ __('filament-help::help.panel.share') }}" title="{{ __('filament-help::help.panel.share') }}">@include('filament-help::icon', ['name' => 'envelope'])</a>
-                            </li>
-                        @endforeach
-
                         @foreach ($lessons as $item)
                             <li class="fi-help-card" data-help-card data-help-lesson-card>
                                 <a

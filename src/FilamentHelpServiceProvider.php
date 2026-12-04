@@ -5,6 +5,7 @@ namespace Filament\Help;
 use Filament\Help\Commands\CheckCommand;
 use Filament\Help\Commands\ManifestCommand;
 use Filament\Help\Commands\RecordCommand;
+use Filament\Help\Commands\SyncCommand;
 use Filament\Help\Support\Manifest;
 use Filament\Help\Support\Tagger;
 use Filament\Support\Assets\Css;
@@ -25,7 +26,7 @@ class FilamentHelpServiceProvider extends PackageServiceProvider
             ->hasTranslations()
             ->hasMigrations(['create_filament_help_lesson_progress_table', 'create_filament_help_votes_table'])
             ->runsMigrations()
-            ->hasCommands([CheckCommand::class, ManifestCommand::class, RecordCommand::class]);
+            ->hasCommands([CheckCommand::class, ManifestCommand::class, RecordCommand::class, SyncCommand::class]);
     }
 
     public function packageRegistered(): void

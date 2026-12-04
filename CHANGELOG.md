@@ -4,6 +4,25 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-04
+
+### Added
+
+- `help:sync` and `syncFrom($url, $token)`: download the help of a panel from a help site (a zip of the `.md` files,
+  their `meta.json` and their images) into the folder of its LocalSource. Only safe paths with help extensions are
+  unpacked, the folder is swapped in one move and the current one is kept when the site fails or sends nothing.
+
+### Changed
+
+- The guided tours of the screen are in the **Help topics** tab, under "What is this app?", next to the `?` topics
+  they explain. The **Learning** tab keeps the lessons and the articles.
+
+### Fixed
+
+- `help:record` empties a field that already has a value before typing, so the video shows "1500" and not "01500".
+- The article page no longer breaks tools that build the pages of a panel without a request (Filament Shield deriving
+  permissions): without a path it has no article, and without a current panel it uses the first panel with the plugin.
+
 ## [1.1.2] - 2026-12-04
 
 ### Documentation

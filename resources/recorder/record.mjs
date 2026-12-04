@@ -107,6 +107,11 @@ try {
 
                 await point(element);
                 await element.click();
+                // A field that already has a value (a 0 in a money field) is emptied first, so the
+                // video shows what is typed and not "01500".
+                if (await element.evaluate((node) => 'value' in node && node.value !== '').catch(() => false)) {
+                    await element.fill('');
+                }
                 await element.pressSequentially(step.text, { delay: plan.typingDelay || 70 });
                 await sleep(400);
             } else if (step.action === 'wait') {

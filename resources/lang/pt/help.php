@@ -14,6 +14,7 @@ return [
         'community' => 'Comunidade',
         'share' => 'Partilhar por email',
         'empty' => 'Ainda não há ajuda para este ecrã.',
+        'tours' => 'Visita guiada',
     ],
     'article' => [
         'title' => 'Ajuda',

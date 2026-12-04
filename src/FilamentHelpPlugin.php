@@ -74,6 +74,10 @@ class FilamentHelpPlugin implements Plugin
 
     protected bool $hasManifest = true;
 
+    protected string|Closure|null $syncUrl = null;
+
+    protected string|Closure|null $syncToken = null;
+
     /** @var string|array<int, string>|null */
     protected string|array|null $color = null;
 
@@ -159,6 +163,32 @@ class FilamentHelpPlugin implements Plugin
         $this->articleUrl = $url;
 
         return $this;
+    }
+
+    /**
+     * Where `help:sync` downloads the help of this panel from: a zip of the `.md` files and their images,
+     * unpacked into the folder of the LocalSource. The token, when given, goes as a Bearer header.
+     */
+    public function syncFrom(string|Closure|null $url, string|Closure|null $token = null): static
+    {
+        $this->syncUrl = $url;
+        $this->syncToken = $token;
+
+        return $this;
+    }
+
+    public function getSyncUrl(): ?string
+    {
+        $url = $this->syncUrl instanceof Closure ? ($this->syncUrl)() : $this->syncUrl;
+
+        return filled($url) ? (string) $url : null;
+    }
+
+    public function getSyncToken(): ?string
+    {
+        $token = $this->syncToken instanceof Closure ? ($this->syncToken)() : $this->syncToken;
+
+        return filled($token) ? (string) $token : null;
     }
 
     /**

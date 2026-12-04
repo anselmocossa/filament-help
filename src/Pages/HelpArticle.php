@@ -59,6 +59,11 @@ class HelpArticle extends Page
 
     public function getArticle(): ?Article
     {
+        // Tools that build the page without a route (Shield deriving permissions) have no path.
+        if ($this->path === '') {
+            return null;
+        }
+
         return $this->plugin()->getSource()->article($this->path);
     }
 
@@ -275,7 +280,15 @@ class HelpArticle extends Page
 
     protected function plugin(): FilamentHelpPlugin
     {
+        $panel = Filament::getCurrentPanel();
+
+        // Outside a request of the panel (a console command, Shield) there may be no current
+        // panel, or another one: use the first panel that registers the plugin.
+        if (! $panel?->hasPlugin(FilamentHelpPlugin::ID)) {
+            $panel = collect(Filament::getPanels())->first(fn (Panel $p): bool => $p->hasPlugin(FilamentHelpPlugin::ID));
+        }
+
         /** @var FilamentHelpPlugin */
-        return Filament::getCurrentPanel()->getPlugin(FilamentHelpPlugin::ID);
+        return $panel->getPlugin(FilamentHelpPlugin::ID);
     }
 }

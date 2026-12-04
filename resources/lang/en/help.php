@@ -14,6 +14,7 @@ return [
         'community' => 'Community',
         'share' => 'Share by email',
         'empty' => 'There is no help for this screen yet.',
+        'tours' => 'Guided tour',
     ],
     'article' => [
         'title' => 'Help',

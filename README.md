@@ -3,8 +3,8 @@
 <img src="https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/directory-cover-screenshot.jpg" alt="Filament Help: contextual pricing help and the help topics panel" class="filament-hidden">
 
 In-panel help for Filament v4 and v5, in the spirit of the in-app help of SAP Fiori. A `?` icon in the topbar opens a
-dark panel docked at the right edge: the **Help topics** tab lists the `?` dots of the screen, the **Learning** tab
-offers the guided tours and the articles of the same module. All the text comes from `.md` files: the plugin only
+dark panel docked at the right edge: the **Help topics** tab offers the guided tours of the screen and lists its `?`
+dots, the **Learning** tab offers the lessons and the articles of the same module. All the text comes from `.md` files: the plugin only
 reads, tags and shows.
 
 - No change to your resources: the plugin tags fields, columns, actions and entries by itself.
@@ -63,12 +63,12 @@ side with the progress.*
 - **Opening the panel turns the `?` dots on** while the Help topics tab is active (open or collapsed). In the
   Learning tab they are hidden. There is no separate switch and no banner.
 - **Help topics**: search (filters the list), "What is this app?" (opens the first article of the screen; hidden
-  when there is none) and one row per `?` present on the screen. Clicking a row, or a `?` on the page, selects both
+  when there is none), the **Guided tour** buttons of the screen (click to start; the panel collapses so the tour is
+  visible) and one row per `?` present on the screen. Clicking a row, or a `?` on the page, selects both
   and opens the callout (heading "Definition", the text and, when it comes from an article, "Learn more"). Esc
   closes the callout.
-- **Learning**: the "Learning center" and "Community" buttons (hidden without a URL), then cards for the guided
-  tours of the screen (click to start; the panel collapses so the tour is visible) and the articles of the same
-  `modulo`. The envelope on each card is a `mailto:` link ("Share by email").
+- **Learning**: the "Learning center" and "Community" buttons (hidden without a URL), then cards for the lessons
+  and the articles of the same `modulo`. The envelope on each card is a `mailto:` link ("Share by email").
 
 ## Installation
 
@@ -105,8 +105,30 @@ FilamentHelpPlugin::make()
     ->panelColor('slate')                                // background of the help panel and the callout; default 'gray'
     ->helpMode()                                         // the ? dots; on by default
     ->guidedTour()                                       // the tours; on by default
-    ->manifest();                                        // record the tags drawn (see help:check); on by default
+    ->manifest()                                         // record the tags drawn (see help:check); on by default
+    ->syncFrom('https://help.example.com/api/pacote/store', 'token'); // where help:sync downloads the .md files
 ```
+
+### Keeping the help on your help site (`help:sync`)
+
+When the `.md` files live on a help site of their own, the panel keeps a copy in the folder of its LocalSource and
+`help:sync` refreshes it. `syncFrom()` takes the URL of a zip with the `.md` files, their `meta.json` and their images,
+and an optional token sent as a Bearer header (both may be Closures, read when the command runs).
+
+```php
+FilamentHelpPlugin::make()
+    ->source(LocalSource::make(storage_path('app/help/store')))
+    ->syncFrom(fn () => config('services.help.url'), fn () => config('services.help.token'));
+```
+
+```php
+// routes/console.php
+Schedule::command('help:sync')->everyFiveMinutes()->withoutOverlapping();
+```
+
+The command downloads the zip, unpacks only safe paths (no `..`, no absolute paths) with the extensions of help
+files (`md`, `json`, `png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`) and swaps the folder in one move, so the panel never
+reads a half-written folder. When the site fails or sends no article, the current folder is kept.
 
 `articleUrl()` is optional. Without it, "What is this app?", "Learn more" and the learning cards open the
 article in the plugin's own page inside the panel. With a string, they open on your help site: the article path
@@ -376,7 +398,8 @@ php artisan help:record --all --user=demo@example.com      # every lesson with a
   run in production, and so does the sign-in route it uses: a signed URL, valid for 10 minutes and good for one
   use, so the command never handles a password.
 - It needs Node, Playwright (`npm i -D playwright && npx playwright install chromium`) and ffmpeg. Options:
-  `--node`, `--ffmpeg`, `--chromium` (a Chromium of your own), `--panel`; `FILAMENT_HELP_PLAYWRIGHT` may point to a
+  `--node`, `--ffmpeg`, `--chromium` (a Chromium of your own: give the `chrome-headless-shell` binary, the full
+  Chrome leaves a grey band at the bottom of the video), `--panel`; `FILAMENT_HELP_PLAYWRIGHT` may point to a
   Playwright package outside the project.
 - The customer sees none of this: only the finished video in the Learning tab.
 

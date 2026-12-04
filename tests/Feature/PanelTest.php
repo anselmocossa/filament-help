@@ -49,13 +49,20 @@ it('hides "What is this app?" on a screen with no article', function () {
         ->toContain('data-help-search');
 });
 
-it('lists tours and articles of the same module in the Learning tab', function () {
+it('shows the guided tours of the screen in the Help topics tab, next to its ? topics', function () {
+    $html = $this->get('/admin/products/create')->getContent();
+    $topics = substr($html, strpos($html, 'data-help-tab="topics"'), strpos($html, 'data-help-tab="learning"') - strpos($html, 'data-help-tab="topics"'));
+    $learning = substr($html, strpos($html, 'data-help-tab="learning"'));
+
+    expect($topics)->toContain('Visita guiada')->toContain('data-help-tour-choice="0"')->toContain('Criar o primeiro produto')
+        ->and($learning)->not->toContain('data-help-tour-choice');
+});
+
+it('lists the articles of the same module in the Learning tab', function () {
     $html = $this->get('/admin/products/create')->getContent();
 
     expect($html)
         ->toContain('Aprendizagem')
-        ->toContain('data-help-tour-choice="0"')
-        ->toContain('Criar o primeiro produto')
         ->toContain('Controlar o stock')
         ->toContain('mailto:?subject=Controlar%20o%20stock&amp;body=')
         ->toContain('Partilhar por email');
