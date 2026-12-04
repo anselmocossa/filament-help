@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-04
+
+### Fixed
+
+- One `?` per tag: an action repeated on every row of a table (view, edit) gets its dot on the first visible row
+  only, instead of one dot per row.
+
 ## [1.2.2] - 2026-12-04
 
 ### Fixed

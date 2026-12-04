@@ -586,7 +586,14 @@
         var seen = new Set();
 
         Object.keys(state.config.hotspots).forEach(function (tag) {
-            $$(selectorFor(tag)).forEach(function (target) {
+            // One ? per tag: an action repeated on every row (view, edit) gets its dot on the first visible row only.
+            var first = $$(selectorFor(tag)).find(function (candidate) {
+                var box = candidate.getBoundingClientRect();
+
+                return box.width > 0 || box.height > 0;
+            });
+
+            (first ? [first] : []).forEach(function (target) {
                 seen.add(target);
 
                 var entry = dots.get(target);
