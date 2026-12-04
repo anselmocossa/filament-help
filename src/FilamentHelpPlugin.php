@@ -23,12 +23,15 @@ use Filament\Help\Support\Tagger;
 use Filament\Pages\Page;
 use Filament\Pages\SimplePage;
 use Filament\Panel;
+use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentAsset;
+use Filament\Support\Facades\FilamentColor;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Help inside the panel, from .md files: a ? button that opens a dark side panel
@@ -69,6 +72,15 @@ class FilamentHelpPlugin implements Plugin
     protected bool $hasGuidedTour = true;
 
     protected bool $hasManifest = true;
+
+    /** @var string|array<int, string>|null */
+    protected string|array|null $color = null;
+
+    /** @var string|array<int, string>|null */
+    protected string|array|null $hotspotColor = null;
+
+    /** @var string|array<int, string>|null */
+    protected string|array|null $panelColor = null;
 
     public static function make(): static
     {
@@ -295,6 +307,102 @@ class FilamentHelpPlugin implements Plugin
     }
 
     /**
+     * The colour of the help: buttons, the selected topic, the callout header, the tour and the
+     * badges. Defaults to "success". Takes the name of a panel colour ("primary", "info"), a Filament
+     * palette (Color::Blue), the name of one ("blue") or a CSS colour ("#0f766e", "rgb(...)").
+     *
+     * @param  string|array<int, string>|null  $color
+     */
+    public function color(string|array|null $color): static
+    {
+        $this->color = $color;
+
+        return $this;
+    }
+
+    /**
+     * The colour of the ? dots on fields, columns and actions. Defaults to color().
+     *
+     * @param  string|array<int, string>|null  $color
+     */
+    public function hotspotColor(string|array|null $color): static
+    {
+        $this->hotspotColor = $color;
+
+        return $this;
+    }
+
+    /**
+     * The background of the dark help panel and of the callout (shades 700 to 950 of the colour).
+     * Defaults to "gray".
+     *
+     * @param  string|array<int, string>|null  $color
+     */
+    public function panelColor(string|array|null $color): static
+    {
+        $this->panelColor = $color;
+
+        return $this;
+    }
+
+    /**
+     * The CSS variables of the colours set on the plugin: only those that were changed.
+     *
+     * @return array<string, string>
+     */
+    public function getColorVariables(): array
+    {
+        $all = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+        $variables = [];
+
+        foreach ([
+            'accent' => [$this->color, $all],
+            'dot' => [$this->hotspotColor, $all],
+            'panel' => [$this->panelColor, [700, 800, 900, 950]],
+        ] as $set => [$color, $shades]) {
+            if (blank($color)) {
+                continue;
+            }
+
+            foreach ($this->shades($color, $shades) as $shade => $value) {
+                $variables["--fh-{$set}-{$shade}"] = $value;
+            }
+        }
+
+        return $variables;
+    }
+
+    /**
+     * @param  string|array<int, string>  $color
+     * @param  array<int, int>  $shades
+     * @return array<int, string>
+     */
+    protected function shades(string|array $color, array $shades): array
+    {
+        if (is_string($color) && FilamentColor::getColor($color) !== null) {
+            return collect($shades)->mapWithKeys(fn (int $shade): array => [$shade => "var(--{$color}-{$shade})"])->all();
+        }
+
+        if (is_string($color) && preg_match('/^[a-z]+$/i', $color) && defined(Color::class.'::'.Str::ucfirst($color))) {
+            $color = constant(Color::class.'::'.Str::ucfirst($color));
+        }
+
+        if (is_string($color)) {
+            $color = Color::generatePalette($color);
+        }
+
+        return collect($shades)->mapWithKeys(function (int $shade) use ($color): array {
+            $value = (string) ($color[$shade] ?? throw new InvalidArgumentException("The colour has no shade {$shade}."));
+
+            if (preg_match('/[;{}<>]/', $value)) {
+                throw new InvalidArgumentException('Invalid colour value.');
+            }
+
+            return [$shade => $value];
+        })->all();
+    }
+
+    /**
      * The URL of an article, and whether it leaves the panel.
      *
      * @return array{url: string, external: bool}
@@ -353,9 +461,14 @@ class FilamentHelpPlugin implements Plugin
         $css = FilamentAsset::getStyleHref('filament-help', FilamentHelpServiceProvider::PACKAGE);
         $js = FilamentAsset::getScriptSrc('filament-help', FilamentHelpServiceProvider::PACKAGE);
 
+        $variables = collect($this->getColorVariables())
+            ->map(fn (string $value, string $name): string => "{$name}: {$value};")
+            ->implode(' ');
+
         return new HtmlString(
             '<link rel="stylesheet" href="'.e($css).'" data-navigate-track />'
             .'<script src="'.e($js).'" data-navigate-track defer></script>'
+            .(filled($variables) ? '<style data-filament-help-colors>:root { '.$variables.' }</style>' : '')
         );
     }
 

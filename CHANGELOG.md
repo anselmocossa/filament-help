@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Colours: `color()` for the help (buttons, selected topic, callout header, tour, badges), `hotspotColor()` for the
+  ? dots and `panelColor()` for the dark panel and the callout. Each takes a panel colour name, a Filament palette
+  or its name, or a CSS colour. Written as CSS variables (`--fh-accent-*`, `--fh-dot-*`, `--fh-panel-*`) only when
+  changed.
 - The article page is now a copy of the TED Help centre one: breadcrumb, toolbar (index and "Nesta página"
   collapse, "Copiar ligação", "Partilhar", "Descarregar" with PDF, `.md` and "Copiar o texto"), the "Índice" tree,
   title, meta line, prev/next, "Nesta página" with a line and dot that follow the scroll, and the "Foi útil?" card.

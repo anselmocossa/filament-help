@@ -89,6 +89,9 @@ FilamentHelpPlugin::make()
     ->videoUrl('https://cdn.example.com/aulas')           // optional: string base URL or Closure(Lesson): ?string
     ->learningCenterUrl('https://learn.example.com')     // "Learning center" button; null or omitted hides it
     ->communityUrl(fn () => 'https://community.example.com') // "Community" button; string, Closure or null
+    ->color('info')                                      // buttons, selected topic, callout header, tour; default 'success'
+    ->hotspotColor('#e11d48')                            // the ? dots on fields; default: color()
+    ->panelColor('slate')                                // background of the help panel and the callout; default 'gray'
     ->helpMode()                                         // the ? dots; on by default
     ->guidedTour()                                       // the tours; on by default
     ->manifest();                                        // record the tags drawn (see help:check); on by default
@@ -99,6 +102,20 @@ article in the plugin's own page inside the panel. With a string, they open on y
 without `.md` is added to the base (`clientes/registar-cliente.md` gives
 `https://help.example.com/store/clientes/registar-cliente`). With a Closure you build each URL yourself, and
 returning null keeps that article inside the panel.
+
+### Colours
+
+`color()`, `hotspotColor()` and `panelColor()` take any of:
+
+- the name of a panel colour (`'primary'`, `'info'`, `'danger'`), which follows the panel's own palette;
+- a Filament palette (`Color::Blue`) or the name of one (`'blue'`, `'slate'`);
+- a CSS colour (`'#0f766e'`, `'rgb(15 118 110)'`), turned into a palette by Filament.
+
+`color()` changes everything green in the help (the ring of the focused control, the selected topic, the callout
+header, the "What is this app?" button, the tour and the badges). `hotspotColor()` changes only the ? dots and
+follows `color()` when not set. `panelColor()` uses the shades 700 to 950 for the dark panel, its rail, its lines and
+the callout. The plugin writes only the colours you change, as CSS variables in the panel head
+(`--fh-accent-*`, `--fh-dot-*`, `--fh-panel-*`), so a theme can also set them in its own CSS.
 
 Without `visibleUsing()` only articles with `acesso: publico` (or no `acesso`) are shown. With it, the closure
 decides for every article.
