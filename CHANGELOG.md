@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-04
+
+### Documentation
+
+- A skill for coding agents, `skills/filament-help-content/SKILL.md`: how to write the `.md` of the `?` texts
+  (hotspots), the guided tours and the video lessons recorded by `help:record`, and how to check them.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

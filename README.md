@@ -70,6 +70,15 @@ side with the progress.*
 - **Learning**: the "Learning center" and "Community" buttons (hidden without a URL), then cards for the lessons
   and the articles of the same `modulo`. The envelope on each card is a `mailto:` link ("Share by email").
 
+## Writing the help with an AI agent
+
+The repository ships a skill for coding agents (Claude Code and others that read `SKILL.md`):
+[`skills/filament-help-content`](skills/filament-help-content/SKILL.md). It teaches the agent to read the real tags of a
+screen, write the text of each `?` (hotspots), a guided tour and a video lesson with its `record:` script, record it
+with `help:record` and check it with `help:check`. Copy the folder to `.claude/skills/` in your project (or
+`~/.claude/skills/`) and ask, for example, "explain the buttons of the orders screen" or "make a lesson that creates a
+customer".
+
 ## Installation
 
 ```bash
