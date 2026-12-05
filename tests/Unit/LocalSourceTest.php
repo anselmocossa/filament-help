@@ -45,6 +45,17 @@ it('reads the tours of a screen from files with tipo: visita', function () {
         ->and(fixtureSource()->topicsFor('store.products.create')->pluck('path')->all())->not->toContain('visitas/criar-primeiro-produto.md');
 });
 
+it('keeps the always flag of a tour step, off by default', function () {
+    $source = LocalSource::make(helpFolder([
+        'v.md' => "---\ntipo: visita\ntitle: Vender\nscreen: x.pages.pos\nsteps:\n  - target: x.pages.pos.a\n    text: A\n  - target: x.pages.pos.b\n    text: B\n    always: true\n---\n",
+    ]));
+
+    $steps = $source->toursFor('x.pages.pos')->first()->steps;
+
+    expect($steps[0]['always'])->toBeFalse()
+        ->and($steps[1]['always'])->toBeTrue();
+});
+
 it('hides what is not public unless visibleUsing lets it through', function () {
     expect(fixtureSource()->topicsFor('store.products.index')->pluck('path')->all())
         ->toBe(['produtos/stock.md']);
@@ -125,7 +136,7 @@ it('does not read the files again while nothing changes', function () {
     $source = LocalSource::make($folder);
     $source->topicsFor('x.y.edit');
 
-    $key = 'filament-help:index:v3:'.md5($folder);
+    $key = 'filament-help:index:v4:'.md5($folder);
     $cached = cache()->get($key);
     cache()->put($key, ['signature' => $cached['signature'], 'index' => array_replace($cached['index'], ['articles' => []])]);
 

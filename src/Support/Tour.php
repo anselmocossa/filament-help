@@ -8,7 +8,7 @@ namespace Filament\Help\Support;
 class Tour
 {
     /**
-     * @param  array<int, array{target: string, title: string, text: string}>  $steps
+     * @param  array<int, array{target: string, title: string, text: string, always?: bool}>  $steps
      */
     public function __construct(
         public readonly string $path,

@@ -760,7 +760,7 @@
         endTour(false);
 
         var steps = (tour.steps || []).filter(function (step) {
-            return findTarget(step.target) !== null;
+            return step.always || findTarget(step.target) !== null;
         });
 
         var node = make('div', 'fi-help-tour');
@@ -810,7 +810,7 @@
         var step = tour.steps[index];
         var target = step && findTarget(step.target);
 
-        if (!target) {
+        if (!target && !step.always) {
             // The target went away between steps: skip it.
             if (index < tour.steps.length - 1) {
                 tour.steps.splice(index, 1);
@@ -823,7 +823,10 @@
         }
 
         tour.index = index;
-        target.scrollIntoView({ block: 'center', inline: 'nearest' });
+
+        if (target) {
+            target.scrollIntoView({ block: 'center', inline: 'nearest' });
+        }
 
         var pop = tour.pop;
         var last = index === tour.steps.length - 1;
@@ -881,8 +884,15 @@
         var target = step && findTarget(step.target);
 
         if (!target) {
+            // A step marked `always` whose element is not on the screen: no highlight, the text in the middle.
+            tour.hole.style.display = 'none';
+            tour.pop.style.left = Math.max(8, (window.innerWidth - tour.pop.offsetWidth) / 2) + 'px';
+            tour.pop.style.top = Math.max(8, (window.innerHeight - tour.pop.offsetHeight) / 3) + 'px';
+
             return;
         }
+
+        tour.hole.style.display = '';
 
         var rect = target.getBoundingClientRect();
         var pad = 6;

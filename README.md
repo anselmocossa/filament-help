@@ -221,8 +221,16 @@ steps:
   - target: store.products.form.name
     title: Name the product
     text: It is the name shown in the POS and on invoices.
+  - target: store.products.form.stock
+    title: Set the opening stock
+    text: Open the Stock section to see this field.
+    always: true
 ---
 ```
+
+A step whose element is not on the screen is skipped, unless it has `always: true`: then it shows centred, with
+no highlight. Use it for an element that only appears later (a field inside a modal, a button that shows once
+the cart has lines) and say in the text where to find it.
 
 Images next to an article (`![x](img/form.png)`) and links to other articles (`[x](stock.md)`) are resolved
 against the folder of the article and rewritten to the routes of the plugin.

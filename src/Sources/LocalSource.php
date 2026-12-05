@@ -274,7 +274,7 @@ class LocalSource implements InspectableSource
     protected function index(): array
     {
         $signature = $this->signature();
-        $key = 'filament-help:index:v3:'.md5($this->path);
+        $key = 'filament-help:index:v4:'.md5($this->path);
         $cached = Cache::get($key);
 
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
@@ -568,6 +568,8 @@ class LocalSource implements InspectableSource
                 'target' => (string) $step['target'],
                 'title' => is_scalar($step['title'] ?? null) ? (string) $step['title'] : '',
                 'text' => is_scalar($step['text'] ?? null) ? trim((string) $step['text']) : '',
+                // Shown even when its element is not on the screen (centred, without the highlight).
+                'always' => filter_var($step['always'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ];
         }
 

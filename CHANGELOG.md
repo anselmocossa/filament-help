@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-05
+
+### Added
+
+- Tour steps take `always: true`: a step whose element is not on the screen shows centred, with no highlight,
+  instead of being skipped. The index cache key moves to `v4`, so the old index is not reused.
+
 ## [1.2.4] - 2026-12-05
 
 ### Fixed
