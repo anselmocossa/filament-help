@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.4] - 2026-12-05
+
+### Fixed
+
+- `help:check` no longer reports false errors for the `meta.json` of a folder of articles: a `meta.json` whose
+  folder has no lessons is not taken for a course. The index cache key moves to `v3`, so the old index is not reused.
+
 ## [1.2.3] - 2026-12-04
 
 ### Fixed

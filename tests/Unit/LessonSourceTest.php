@@ -107,3 +107,13 @@ it('hides a lesson the access rule does not allow', function () {
 
     expect($source->lesson('aulas/restrita/interna.md'))->not->toBeNull();
 });
+
+it('does not take the meta.json of a folder of articles for a course', function () {
+    $source = LocalSource::make(helpFolder([
+        'clientes/meta.json' => json_encode(['title' => 'Clientes', 'pages' => ['gestao', 'so-no-centro', 'subpasta']]),
+        'clientes/gestao.md' => "---\ntitle: Gestão\nscreens: [store.customers.index]\n---\nTexto.",
+        'clientes/so-no-centro.md' => "---\ntitle: Só no centro\n---\nTexto.",
+    ]));
+
+    expect($source->errors())->toBe([]);
+});

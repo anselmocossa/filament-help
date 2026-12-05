@@ -274,7 +274,7 @@ class LocalSource implements InspectableSource
     protected function index(): array
     {
         $signature = $this->signature();
-        $key = 'filament-help:index:v2:'.md5($this->path);
+        $key = 'filament-help:index:v3:'.md5($this->path);
         $cached = Cache::get($key);
 
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
@@ -503,6 +503,15 @@ class LocalSource implements InspectableSource
     protected function linkCourses(array &$index): void
     {
         foreach ($index['courses'] as $directory => $course) {
+            $inFolder = fn (string $path): bool => (dirname($path) === '.' ? '' : dirname($path)) === $directory;
+
+            // The same meta.json orders the articles of a folder (the index of the article page). It is a
+            // course only when the folder holds lessons; otherwise its pages are articles, subfolders or
+            // separators, and none of them is an error.
+            if (array_filter(array_keys($index['lessons']), $inFolder) === []) {
+                continue;
+            }
+
             $paths = [];
 
             foreach ($course['pages'] as $page) {
@@ -518,7 +527,7 @@ class LocalSource implements InspectableSource
 
             $others = array_filter(
                 array_keys($index['lessons']),
-                fn (string $path): bool => ! in_array($path, $paths, true) && (dirname($path) === '.' ? '' : dirname($path)) === $directory,
+                fn (string $path): bool => ! in_array($path, $paths, true) && $inFolder($path),
             );
 
             $paths = array_values(array_unique([...$paths, ...$others]));
