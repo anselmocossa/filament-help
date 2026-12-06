@@ -4,6 +4,12 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.1] - 2026-12-06
+
+### Fixed
+
+- Standalone lessons show their duration without a course position.
+
 ## [2.1.0] - 2026-12-06
 
 ### Added

@@ -10,7 +10,13 @@
     $hasIndex = count($branch) > 0;
     $asideName = $lesson ? __('filament-help::help.article.name_path') : __('filament-help::help.article.name_on_this_page');
     $product = \Filament\Facades\Filament::getCurrentPanel()->getPlugin(\Filament\Help\FilamentHelpPlugin::ID)->getProductName();
-    $lessonNumber = $data ? (int) array_search(true, array_column($data['items'], 'current'), true) + 1 : 0;
+    $lessonCount = count($data['items'] ?? []);
+    $lessonNumber = $lessonCount ? (int) array_search(true, array_column($data['items'], 'current'), true) + 1 : 0;
+    $lessonMeta = implode(' · ', array_filter([
+        $lessonCount ? __('filament-help::help.article.lesson_of', ['n' => $lessonNumber, 'm' => $lessonCount]) : null,
+        $lesson->course['title'] ?? null,
+        $lesson->duration ?? null,
+    ]));
 @endphp
 
 <x-filament-panels::page>
@@ -104,12 +110,12 @@
                 @if ($lesson)
                     @include('filament-help::pages.lesson-player', ['lesson' => $lesson, 'data' => $data])
 
-                    <p class="fi-help-meta fi-help-meta-lesson">
-                        {{ __('filament-help::help.article.lesson_of', ['n' => $lessonNumber, 'm' => count($data['items'])]) }}
-                        @if ($lesson->course) &middot; {{ $lesson->course['title'] }} @endif
-                        @if ($lesson->duration) &middot; {{ $lesson->duration }} @endif
-                        @if ($article->access === 'account') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
-                    </p>
+                    @if ($lessonMeta !== '' || $article->access === 'account')
+                        <p class="fi-help-meta fi-help-meta-lesson">
+                            {{ $lessonMeta }}
+                            @if ($article->access === 'account') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
+                        </p>
+                    @endif
                     <h1 class="fi-help-title fi-help-title-lesson">{{ $article->title }}</h1>
                 @else
                     <h1 class="fi-help-title">{{ $article->title }}</h1>

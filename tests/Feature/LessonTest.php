@@ -88,12 +88,19 @@ it('renders the lesson page with the player, the body and the course path', func
         ->toContain('<h2 id="passo-a-passo" class="fi-help-heading"><a data-card href="#passo-a-passo">Passo a passo</a>')
         ->toContain('Percurso')
         ->toContain('Primeiros passos')
+        ->toContain('Aula 1 de 2')
         ->toContain('0 de 2 vistas')
         ->toContain('a ver')
         ->toContain('0:45')
         ->toContain('aria-current="page"')
         ->toContain('O progresso fica guardado')
         ->toContain('href="http://localhost/admin/help/produtos/stock.md"');
+});
+
+it('shows the duration of a standalone lesson without a course position', function () {
+    $html = $this->get('/admin/help/aulas/orfa/sem-ficheiro.md')->assertOk()->getContent();
+
+    expect($html)->toContain('0:10')->not->toContain('Aula 1 de 0');
 });
 
 it('has no Next button on the last lesson and shows the watched state and percentage', function () {
