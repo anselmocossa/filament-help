@@ -18,13 +18,13 @@ use Throwable;
 
 /**
  * Records the video of lessons from the `record:` steps in their .md: a headless browser signs in,
- * plays the steps on the running app and the screen is saved to the video disk. The `duracao` of
+ * plays the steps on the running app and the screen is saved to the video disk. The `duration` of
  * the lesson is written back to its .md.
  */
 class RecordCommand extends Command
 {
     protected $signature = 'help:record
-        {lessons?* : Lesson paths, like aulas/clientes/registar-cliente.md}
+        {lessons?* : Lesson paths, like lessons/customers/create-customer.md}
         {--all : Every lesson that has a record: list}
         {--panel= : The panel, when more than one uses the plugin}
         {--user= : Email or id of the account that records (a test account)}
@@ -32,7 +32,7 @@ class RecordCommand extends Command
         {--node=node : The node binary}
         {--ffmpeg=ffmpeg : The ffmpeg binary}
         {--chromium= : A Chromium to use instead of the one Playwright downloads}
-        {--voice= : Shell command that says the sentence (the text placeholder) into a sound file (the out placeholder), for the diz: sentences; default FILAMENT_HELP_VOICE}';
+        {--voice= : Shell command that says the sentence (the text placeholder) into a sound file (the out placeholder), for the say: sentences; default FILAMENT_HELP_VOICE}';
 
     protected $description = 'Record lesson videos from the record: steps of their .md files';
 

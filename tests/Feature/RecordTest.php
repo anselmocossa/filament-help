@@ -26,9 +26,9 @@ function recordFolder(): string
 ---
 title: Abrir a caixa
 description: "Escolha a caixa e abra a sessão para começar a vender."
-formato: aula
+format: lesson
 video: primeiros-passos/abrir.mp4
-duracao: "1:03"
+duration: "1:03"
 record:
   - open: /products/create
   - type: { target: admin.products.form.name, text: Caneta azul }
@@ -95,8 +95,8 @@ it('says which step is wrong', function (mixed $record, string $message) {
 
 it('reads the sentence a step says, and a step that only says something', function () {
     $plan = RecordPlan::fromHeader([
-        ['open' => '/shop/customers', 'diz' => 'Esta é a lista de clientes.'],
-        ['diz' => 'Agora vamos criar um.'],
+        ['open' => '/shop/customers', 'say' => 'Esta é a lista de clientes.'],
+        ['say' => 'Agora vamos criar um.'],
         ['click' => 'demo.shop.customers.actions.create', 'say' => 'Clique em Criar.'],
         ['wait' => 1],
     ]);
@@ -111,11 +111,11 @@ it('reads the sentence a step says, and a step that only says something', functi
 });
 
 it('refuses an empty or doubled sentence', function (array $step) {
-    expect(fn () => RecordPlan::fromHeader([$step]))->toThrow(InvalidArgumentException::class, 'Step 1: `diz`');
+    expect(fn () => RecordPlan::fromHeader([$step]))->toThrow(InvalidArgumentException::class, 'Step 1: `say`');
 })->with([
-    'empty' => [['open' => '/a', 'diz' => '  ']],
+    'empty' => [['open' => '/a', 'say' => '  ']],
     'two' => [['open' => '/a', 'diz' => 'Um.', 'say' => 'Dois.']],
-    'not text' => [['diz' => ['a']]],
+    'not text' => [['say' => ['a']]],
 ]);
 
 it('quotes the sentence for the voice command and lays each sentence where its step began', function () {
@@ -142,13 +142,13 @@ it('writes the duration in the header and leaves the rest of the file alone', fu
     expect(RecordPlan::duration(11.48))->toBe('0:11')
         ->and(RecordPlan::duration(75))->toBe('1:15')
         ->and(RecordPlan::writeDuration($raw, '0:11'))->toBe("---\ntitle: A\nduracao: \"0:11\"\n---\n\nTexto\n")
-        ->and(RecordPlan::writeDuration("---\ntitle: A\n---\nTexto", '0:11'))->toBe("---\ntitle: A\nduracao: \"0:11\"\n---\nTexto");
+        ->and(RecordPlan::writeDuration("---\ntitle: A\n---\nTexto", '0:11'))->toBe("---\ntitle: A\nduration: \"0:11\"\n---\nTexto");
 });
 
 // The command
 
 it('records a lesson, saves the video on the disk and writes the duration', function () {
-    Storage::fake('aulas');
+    Storage::fake('lessons');
     $folder = recordFolder();
     recordPlugin()->source(LocalSource::make($folder));
     $user = TestUser::query()->create(['name' => 'Gravador', 'email' => 'gravador@example.com']);
@@ -158,9 +158,9 @@ it('records a lesson, saves the video on the disk and writes the duration', func
     $this->artisan('help:record', ['lessons' => ['aulas/primeiros-passos/abrir'], '--user' => 'gravador@example.com', '--url' => 'http://localhost:8095'])
         ->assertSuccessful();
 
-    Storage::disk('aulas')->assertExists('primeiros-passos/abrir.mp4');
+    Storage::disk('lessons')->assertExists('primeiros-passos/abrir.mp4');
 
-    expect(file_get_contents($folder.'/aulas/primeiros-passos/abrir.md'))->toContain('duracao: "0:11"')
+    expect(file_get_contents($folder.'/aulas/primeiros-passos/abrir.md'))->toContain('duration: "0:11"')
         ->and($recorder->plans)->toHaveCount(1)
         ->and($recorder->plans[0]['base'])->toBe('http://localhost:8095/admin')
         ->and($recorder->plans[0]['login'])->toStartWith('http://localhost:8095/admin/help-api/record-login/'.$user->id.'?')
@@ -169,7 +169,7 @@ it('records a lesson, saves the video on the disk and writes the duration', func
 });
 
 it('records every lesson with a record: list with --all', function () {
-    Storage::fake('aulas');
+    Storage::fake('lessons');
     recordPlugin()->source(LocalSource::make(recordFolder()));
     TestUser::query()->create(['email' => 'gravador@example.com']);
     $recorder = new FakeRecorder;
@@ -186,7 +186,7 @@ it('asks for the account and refuses an unknown one', function () {
 });
 
 it('fails on a lesson without a record: list', function () {
-    Storage::fake('aulas');
+    Storage::fake('lessons');
     TestUser::query()->create(['email' => 'gravador@example.com']);
     app()->instance(Recorder::class, new FakeRecorder);
 

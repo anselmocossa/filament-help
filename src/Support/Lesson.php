@@ -3,7 +3,7 @@
 namespace Filament\Help\Support;
 
 /**
- * A video lesson ("aula") read from a .md file with `formato: aula`. It is an Article, so the page,
+ * A video lesson read from a .md file with `format: lesson`. It is an Article, so the page,
  * articleUrl() and visibleUsing() treat it like one.
  */
 class Lesson extends Article
@@ -18,8 +18,8 @@ class Lesson extends Article
         string $title,
         string $description = '',
         string $body = '',
-        ?string $modulo = null,
-        string $acesso = 'publico',
+        ?string $module = null,
+        string $access = 'public',
         ?string $updated = null,
         array $screens = [],
         array $hotspots = [],
@@ -27,10 +27,10 @@ class Lesson extends Article
         public readonly ?string $duration = null,
         public readonly ?array $course = null,
         public readonly int $position = 0,
-        array $funcoes = [],
-        string $aviso = '',
+        array $roles = [],
+        string $notice = '',
     ) {
-        parent::__construct($path, $title, $description, $body, $modulo, $acesso, $updated, $screens, $hotspots, $funcoes, $aviso);
+        parent::__construct($path, $title, $description, $body, $module, $access, $updated, $screens, $hotspots, $roles, $notice);
     }
 
     /**
@@ -60,8 +60,8 @@ class Lesson extends Article
             title: $data['title'],
             description: $data['description'] ?? '',
             body: $data['body'] ?? '',
-            modulo: $data['modulo'] ?? null,
-            acesso: $data['acesso'] ?? 'publico',
+            module: $data['module'] ?? null,
+            access: $data['access'] ?? 'public',
             updated: $data['updated'] ?? null,
             screens: $data['screens'] ?? [],
             hotspots: $data['hotspots'] ?? [],
@@ -69,8 +69,8 @@ class Lesson extends Article
             duration: $data['duration'] ?? null,
             course: $data['course'] ?? null,
             position: (int) ($data['position'] ?? 0),
-            funcoes: $data['funcoes'] ?? [],
-            aviso: $data['aviso'] ?? '',
+            roles: $data['roles'] ?? [],
+            notice: $data['notice'] ?? '',
         );
     }
 }

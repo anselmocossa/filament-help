@@ -6,7 +6,7 @@ use Filament\Help\Support\Payload;
 
 function lessonMd(string $title, string $video, array $extra = []): string
 {
-    $header = array_merge(['title' => $title, 'description' => 'Resumo', 'modulo' => 'Vendas', 'acesso' => 'publico', 'formato' => 'aula', 'video' => $video, 'duracao' => '"1:03"'], $extra);
+    $header = array_merge(['title' => $title, 'description' => 'Resumo', 'module' => 'Vendas', 'access' => 'public', 'format' => 'lesson', 'video' => $video, 'duration' => '"1:03"'], $extra);
 
     return "---\n".implode("\n", array_map(fn ($key, $value) => "{$key}: {$value}", array_keys($header), $header))."\n---\n\nCorpo.\n";
 }
@@ -19,8 +19,8 @@ it('indexes the lessons with their video, duration, module and access', function
         ->and($lesson->description)->toBe('Escolha a caixa e abra a sessão para começar a vender.')
         ->and($lesson->video)->toBe('primeiros-passos/abrir.mp4')
         ->and($lesson->duration)->toBe('1:03')
-        ->and($lesson->modulo)->toBe('Vendas')
-        ->and($lesson->acesso)->toBe('publico');
+        ->and($lesson->module)->toBe('Vendas')
+        ->and($lesson->access)->toBe('public');
 });
 
 it('keeps lessons out of the articles but opens them as an article', function () {
@@ -73,7 +73,7 @@ it('reports a bad video path, a missing video field and a page that is not a les
         'c/a.md' => lessonMd('A', 'a.mp4'),
         'c/sobe.md' => lessonMd('Sobe', '../../segredo.mp4'),
         'c/absoluto.md' => lessonMd('Abs', '/etc/passwd'),
-        'c/sem.md' => "---\ntitle: Sem\nformato: aula\n---\n",
+        'c/sem.md' => "---\ntitle: Sem\nformat: lesson\n---\n",
     ]));
 
     $messages = collect($source->errors())->pluck('message')->implode("\n");

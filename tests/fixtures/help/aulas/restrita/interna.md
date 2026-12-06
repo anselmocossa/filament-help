@@ -1,11 +1,11 @@
 ---
 title: Aula interna
 description: "Só para a equipa."
-modulo: Vendas
-acesso: equipa
-formato: aula
+module: Vendas
+access: staff
+format: lesson
 video: restrita/interna.mp4
-duracao: "2:00"
+duration: "2:00"
 ---
 
 Conteúdo interno.

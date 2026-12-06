@@ -11,12 +11,14 @@ use InvalidArgumentException;
  *       - open: /shop/customers
  *       - click: demo.shop.customers.actions.create
  *       - type: { target: demo.shop.customers.form.name, text: Maria Exemplo }
- *       - click: { button: Criar }
+ *       - click: { button: Create }
  *       - wait: 3
  *
- * A step can also say something: `diz: "Clique em Criar."` next to the action is spoken while the
- * step plays (the step waits for the end of the sentence), and a step with only `diz:` is a pause
+ * A step can also say something: `say: "Click Create."` next to the action is spoken while the
+ * step plays (the step waits for the end of the sentence), and a step with only `say:` is a pause
  * with a sentence. The voice is made by the command given to `help:record --voice`.
+ *
+ * `diz:` (the Portuguese key of older lessons) still works.
  *
  * A target is a help tag (the `data-help` the plugin draws), or an object with `button` (the label
  * of a button or link), `text` (any visible text) or `selector` (a CSS selector).
@@ -26,7 +28,7 @@ class RecordPlan
     public const ACTIONS = ['open', 'click', 'type', 'wait'];
 
     /** The keys that hold the sentence a step says. */
-    public const NARRATION = ['diz', 'say'];
+    public const NARRATION = ['say', 'diz'];
 
     /**
      * @param  array<int, array<string, mixed>>  $steps
@@ -107,7 +109,7 @@ class RecordPlan
         }
 
         if (count($found) > 1 || ! is_string($found[0]) || trim($found[0]) === '' || mb_strlen($found[0]) > 600) {
-            throw new InvalidArgumentException("Step {$number}: `diz` takes one sentence of text (up to 600 characters).");
+            throw new InvalidArgumentException("Step {$number}: `say` takes one sentence of text (up to 600 characters).");
         }
 
         return trim($found[0]);
@@ -174,7 +176,8 @@ class RecordPlan
     }
 
     /**
-     * Writes (or replaces) `duracao:` in the header of a .md file, leaving the rest as it is.
+     * Writes (or replaces) `duration:` in the header of a .md file, leaving the rest as it is. A file that
+     * already has the Portuguese `duracao:` keeps that key.
      */
     public static function writeDuration(string $raw, string $duration): string
     {
@@ -183,9 +186,10 @@ class RecordPlan
         }
 
         $header = $matches[2][0];
-        $line = 'duracao: "'.$duration.'"';
-        $header = preg_match('/^duracao:.*$/m', $header)
-            ? (string) preg_replace('/^duracao:.*$/m', $line, $header, 1)
+        $key = preg_match('/^duracao:/m', $header) ? 'duracao' : 'duration';
+        $line = $key.': "'.$duration.'"';
+        $header = preg_match('/^'.$key.':.*$/m', $header)
+            ? (string) preg_replace('/^'.$key.':.*$/m', $line, $header, 1)
             : $header."\n".$line;
 
         return $matches[1][0].$header.substr($raw, $matches[3][1]);

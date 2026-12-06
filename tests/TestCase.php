@@ -62,7 +62,7 @@ abstract class TestCase extends BaseTestCase
             'prefix' => '',
             'foreign_key_constraints' => true,
         ]);
-        $app['config']->set('filesystems.disks.aulas', ['driver' => 'local', 'root' => __DIR__.'/fixtures/videos', 'throw' => false]);
+        $app['config']->set('filesystems.disks.lessons', ['driver' => 'local', 'root' => __DIR__.'/fixtures/videos', 'throw' => false]);
         $app['config']->set('auth.defaults.guard', 'web');
         $app['config']->set('auth.guards.web', ['driver' => 'session', 'provider' => 'users']);
         $app['config']->set('auth.providers.users', ['driver' => 'eloquent', 'model' => Support\TestUser::class]);

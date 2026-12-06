@@ -1,12 +1,12 @@
 ---
 title: Do cliente à encomenda
 description: "Registe um cliente, crie o produto e faça a primeira encomenda, num só percurso."
-modulo: Loja
-acesso: publico
-actualizado: 2026-12-04
-formato: aula
+module: Loja
+access: public
+updated: 2026-12-04
+format: lesson
 video: encomendas/primeira-encomenda.mp4
-duracao: "1:09"
+duration: "1:09"
 screens: [demo.shop.orders.create]
 record:
   # 1. O cliente

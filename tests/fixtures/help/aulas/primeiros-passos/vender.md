@@ -1,11 +1,11 @@
 ---
 title: Vender e imprimir
 description: "Registe uma venda e imprima o talão."
-modulo: Caixa
-acesso: publico
-formato: aula
+module: Caixa
+access: public
+format: lesson
 video: primeiros-passos/vender.mp4
-duracao: "0:45"
+duration: "0:45"
 screens: [store.products.create]
 ---
 

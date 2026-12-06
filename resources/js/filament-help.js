@@ -1065,7 +1065,7 @@
 
     window.FilamentHelpDoc = true;
 
-    var COLUMN_KEYS = { index: 'ajuda.coluna-indice', aside: 'ajuda.coluna-direita' };
+    var COLUMN_KEYS = { index: 'filament-help.column-index', aside: 'filament-help.column-aside' };
 
     var doc = null;
     var config = {};

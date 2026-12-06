@@ -362,9 +362,9 @@ it('puts the lesson in the same layout: no index, the course path on the right',
 
 // Article class
 
-it('reads funcoes and aviso from the header', function () {
+it('reads roles and notice from the header', function () {
     docPlugin()->visibleUsing(fn (): bool => true);
     $article = docPlugin()->getSource()->article(PAID);
 
-    expect($article)->toBeInstanceOf(Article::class)->and($article->funcoes)->toBe(['Gestor', 'Vendedor'])->and($article->aviso)->toBe('Só para quem tem a conta activa.');
+    expect($article)->toBeInstanceOf(Article::class)->and($article->roles)->toBe(['Gestor', 'Vendedor'])->and($article->notice)->toBe('Só para quem tem a conta activa.');
 });

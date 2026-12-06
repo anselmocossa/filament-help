@@ -41,7 +41,7 @@ use InvalidArgumentException;
  *     ->plugin(
  *         FilamentHelpPlugin::make()
  *             ->product('store')
- *             ->source(LocalSource::make(base_path('docs/ajuda/store')))
+ *             ->source(LocalSource::make(base_path('docs/help')))
  *     )
  */
 class FilamentHelpPlugin implements Plugin
@@ -58,7 +58,7 @@ class FilamentHelpPlugin implements Plugin
 
     protected string|Closure|null $articleUrl = null;
 
-    protected string $videoDisk = 'aulas';
+    protected string $videoDisk = 'lessons';
 
     protected string|Closure|null $videoUrl = null;
 
@@ -194,7 +194,7 @@ class FilamentHelpPlugin implements Plugin
     /**
      * The filesystem disk with the lesson videos: the `video` of a lesson is a path on it.
      */
-    public function videoDisk(string $disk = 'aulas'): static
+    public function videoDisk(string $disk = 'lessons'): static
     {
         $this->videoDisk = $disk;
 
@@ -250,7 +250,7 @@ class FilamentHelpPlugin implements Plugin
     }
 
     /**
-     * Who may see an article. Without it only `acesso: publico` articles show.
+     * Who may see an article. Without it only `access: public` articles show.
      *
      * @param  Closure(Article, mixed): bool | null  $callback
      */

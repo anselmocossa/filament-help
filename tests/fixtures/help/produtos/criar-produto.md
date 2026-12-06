@@ -1,8 +1,8 @@
 ---
 title: Criar um produto
 description: Como registar um produto novo com nome, preço e stock.
-modulo: Vendas
-actualizado: 2026-12-01
+module: Vendas
+updated: 2026-12-01
 screens: [store.products.create, store.products.edit]
 hotspots:
   store.products.form.price: Preço com IVA que o cliente paga.

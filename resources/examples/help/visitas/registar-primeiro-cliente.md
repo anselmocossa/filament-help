@@ -1,5 +1,5 @@
 ---
-tipo: visita
+type: tour
 title: Registar o primeiro cliente
 screen: demo.shop.customers.create
 steps:

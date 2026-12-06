@@ -1,8 +1,8 @@
 ---
 title: Conta corrente do cliente
 description: Ver o que um cliente comprou, o que pagou e quanto fica por pagar.
-modulo: Loja
-actualizado: 2026-12-04
+module: Loja
+updated: 2026-12-04
 screens: [demo.shop.customers.index]
 ---
 

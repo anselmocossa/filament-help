@@ -2,6 +2,7 @@
 
 use Filament\Help\Sources\LocalSource;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\Frontmatter;
 use Filament\Help\Support\SafePath;
 
 function fixtureSource(): LocalSource
@@ -34,7 +35,7 @@ it('gives the hotspot texts of a screen and only those of its scope', function (
         ->and(fixtureSource()->hotspotsFor('store.customers.create'))->toBeEmpty();
 });
 
-it('reads the tours of a screen from files with tipo: visita', function () {
+it('reads the tours of a screen from files with type: tour', function () {
     $tours = fixtureSource()->toursFor('store.products.create');
 
     expect($tours)->toHaveCount(1)
@@ -47,7 +48,7 @@ it('reads the tours of a screen from files with tipo: visita', function () {
 
 it('keeps the always flag of a tour step, off by default', function () {
     $source = LocalSource::make(helpFolder([
-        'v.md' => "---\ntipo: visita\ntitle: Vender\nscreen: x.pages.pos\nsteps:\n  - target: x.pages.pos.a\n    text: A\n  - target: x.pages.pos.b\n    text: B\n    always: true\n---\n",
+        'v.md' => "---\ntype: tour\ntitle: Vender\nscreen: x.pages.pos\nsteps:\n  - target: x.pages.pos.a\n    text: A\n  - target: x.pages.pos.b\n    text: B\n    always: true\n---\n",
     ]));
 
     $steps = $source->toursFor('x.pages.pos')->first()->steps;
@@ -62,14 +63,14 @@ it('hides what is not public unless visibleUsing lets it through', function () {
 
     $seen = [];
     $source = fixtureSource()->visibleUsing(function (Article $article, $user) use (&$seen) {
-        $seen[] = $article->acesso;
+        $seen[] = $article->access;
 
-        return $article->acesso !== 'interno' || $user !== null;
+        return $article->access !== 'internal' || $user !== null;
     });
 
     // No signed in user: still hidden.
     expect($source->topicsFor('store.products.index')->pluck('path')->all())->toBe(['produtos/stock.md'])
-        ->and($seen)->toContain('interno');
+        ->and($seen)->toContain('internal');
 
     signIn();
     Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
@@ -80,7 +81,7 @@ it('hides what is not public unless visibleUsing lets it through', function () {
 });
 
 it('hides the hotspots of an article nobody may see', function () {
-    $folder = helpFolder(['a.md' => "---\nacesso: interno\nhotspots:\n  x.y.form.z: Texto\n---\n"]);
+    $folder = helpFolder(['a.md' => "---\naccess: internal\nhotspots:\n  x.y.form.z: Texto\n---\n"]);
 
     expect(LocalSource::make($folder)->hotspotsFor('x.y.edit'))->toBeEmpty()
         ->and(LocalSource::make($folder)->visibleUsing(fn () => true)->hotspotsFor('x.y.edit'))->toHaveKey('x.y.form.z');
@@ -91,7 +92,7 @@ it('finds duplicated tags in two files and invalid YAML', function () {
         'a.md' => "---\nscreens: [x.y.edit]\nhotspots:\n  x.y.form.z: Um\n---\n",
         'b.md' => "---\nscreens: [x.y.edit]\nhotspots:\n  x.y.form.z: Dois\n---\n",
         'c.md' => "---\nscreens: [x.y.edit\n---\n",
-        'd.md' => "---\ntipo: visita\ntitle: Sem passos\nscreen: x.y.edit\n---\n",
+        'd.md' => "---\ntype: tour\ntitle: Sem passos\nscreen: x.y.edit\n---\n",
     ]);
 
     $source = LocalSource::make($folder);
@@ -136,7 +137,7 @@ it('does not read the files again while nothing changes', function () {
     $source = LocalSource::make($folder);
     $source->topicsFor('x.y.edit');
 
-    $key = 'filament-help:index:v4:'.md5($folder);
+    $key = 'filament-help:index:v5:'.md5($folder);
     $cached = cache()->get($key);
     cache()->put($key, ['signature' => $cached['signature'], 'index' => array_replace($cached['index'], ['articles' => []])]);
 
@@ -166,4 +167,26 @@ it('does not follow a symlink out of the folder', function () {
     symlink(__DIR__.'/../fixtures/secret.png', "{$folder}/link.png");
 
     expect(LocalSource::make($folder)->assetPath('link.png'))->toBeNull();
+});
+
+it('still reads the Portuguese header of older help folders', function () {
+    $folder = helpFolder([
+        'a.md' => "---\ntitle: A\nmodulo: Vendas\nacesso: conta\nactualizado: 2026-01-02\nfuncoes: [Gestor]\naviso: Cuidado\nscreens: [x.y.index]\n---\nTexto\n",
+        't.md' => "---\ntipo: visita\ntitle: T\nscreen: x.y.index\nsteps:\n  - target: x.y.form.z\n    text: Z\n---\n",
+    ]);
+
+    $source = LocalSource::make($folder)->visibleUsing(fn (): bool => true);
+    $article = $source->article('a.md');
+
+    expect($article->module)->toBe('Vendas')
+        ->and($article->access)->toBe('account')
+        ->and($article->updated)->toBe('2026-01-02')
+        ->and($article->roles)->toBe(['Gestor'])
+        ->and($article->notice)->toBe('Cuidado')
+        ->and($source->toursFor('x.y.index'))->toHaveCount(1);
+});
+
+it('prefers the English key when a header has both', function () {
+    expect(Frontmatter::normalize(['acesso' => 'conta', 'access' => 'public', 'formato' => 'aula']))
+        ->toBe(['access' => 'public', 'format' => 'lesson']);
 });

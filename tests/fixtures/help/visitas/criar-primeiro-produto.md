@@ -1,5 +1,5 @@
 ---
-tipo: visita
+type: tour
 title: Criar o primeiro produto
 screen: store.products.create
 steps:

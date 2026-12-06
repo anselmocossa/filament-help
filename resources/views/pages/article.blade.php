@@ -108,21 +108,21 @@
                         {{ __('filament-help::help.article.lesson_of', ['n' => $lessonNumber, 'm' => count($data['items'])]) }}
                         @if ($lesson->course) &middot; {{ $lesson->course['title'] }} @endif
                         @if ($lesson->duration) &middot; {{ $lesson->duration }} @endif
-                        @if ($article->acesso === 'conta') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
+                        @if ($article->access === 'account') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
                     </p>
                     <h1 class="fi-help-title fi-help-title-lesson">{{ $article->title }}</h1>
                 @else
                     <h1 class="fi-help-title">{{ $article->title }}</h1>
                     <p class="fi-help-meta">
                         {{ $this->getMeta() }}
-                        @if ($article->acesso === 'conta') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
+                        @if ($article->access === 'account') <span class="fi-help-account">{{ __('filament-help::help.article.with_account') }}</span> @endif
                     </p>
                 @endif
 
-                @if (filled($article->aviso))
+                @if (filled($article->notice))
                     <div role="note" class="fi-help-notice">
                         @include('filament-help::doc-icon', ['name' => 'info'])
-                        <span>{{ $article->aviso }}</span>
+                        <span>{{ $article->notice }}</span>
                     </div>
                 @endif
 

@@ -1,8 +1,8 @@
 ---
 title: Registar um cliente
 description: Como criar um cliente novo e que dados são obrigatórios.
-modulo: Loja
-actualizado: 2026-12-04
+module: Loja
+updated: 2026-12-04
 screens: [demo.shop.customers.create, demo.shop.customers.edit]
 hotspots:
   demo.shop.customers.form.name: O nome completo, como aparece nas facturas e nas encomendas.

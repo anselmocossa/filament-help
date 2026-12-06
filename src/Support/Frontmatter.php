@@ -34,6 +34,52 @@ class Frontmatter
     }
 
     /**
+     * Older help folders wrote the header in Portuguese. Those keys and values still work; the
+     * English ones win when a file has both.
+     */
+    public const LEGACY_KEYS = [
+        'tipo' => 'type',
+        'formato' => 'format',
+        'modulo' => 'module',
+        'acesso' => 'access',
+        'actualizado' => 'updated',
+        'duracao' => 'duration',
+        'funcoes' => 'roles',
+        'aviso' => 'notice',
+    ];
+
+    public const LEGACY_VALUES = [
+        'type' => ['visita' => 'tour'],
+        'format' => ['aula' => 'lesson'],
+        'access' => ['publico' => 'public', 'conta' => 'account'],
+    ];
+
+    /**
+     * The header with English keys and values.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array<string, mixed>
+     */
+    public static function normalize(array $meta): array
+    {
+        foreach (self::LEGACY_KEYS as $legacy => $key) {
+            if (array_key_exists($legacy, $meta) && ! array_key_exists($key, $meta)) {
+                $meta[$key] = $meta[$legacy];
+            }
+
+            unset($meta[$legacy]);
+        }
+
+        foreach (self::LEGACY_VALUES as $key => $values) {
+            if (is_string($meta[$key] ?? null) && isset($values[$meta[$key]])) {
+                $meta[$key] = $values[$meta[$key]];
+            }
+        }
+
+        return $meta;
+    }
+
+    /**
      * A date in the header may come as a DateTime, a timestamp or a string.
      */
     public static function date(mixed $value): ?string

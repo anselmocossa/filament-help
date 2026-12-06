@@ -33,7 +33,7 @@ it('fails with a screen that does not exist (CA-06)', function () {
 });
 
 it('fails with a tour for a screen that does not exist', function () {
-    useHelpFolder(['t.md' => "---\ntipo: visita\ntitle: T\nscreen: store.nada.index\nsteps:\n  - target: store.nada.form.x\n    title: X\n    text: Y\n---\n"]);
+    useHelpFolder(['t.md' => "---\ntype: tour\ntitle: T\nscreen: store.nada.index\nsteps:\n  - target: store.nada.form.x\n    title: X\n    text: Y\n---\n"]);
 
     $this->artisan('help:check')->expectsOutputToContain('store.nada.index')->assertExitCode(1);
 });

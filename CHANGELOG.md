@@ -4,6 +4,25 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-06
+
+The keys you write are English, for every language of help. The text stays in yours.
+
+### Changed
+
+- Header keys and values in English: `type: tour`, `format: lesson`, `module`, `access: public|account`, `updated`,
+  `duration`, `roles`, `notice`, and `say:` for the sentence of a `help:record` step. The Portuguese keys of 1.x
+  (`tipo: visita`, `formato: aula`, `modulo`, `acesso: publico|conta`, `actualizado`, `duracao`, `funcoes`, `aviso`,
+  `diz`) still work; the English key wins when a file has both. `help:record` keeps `duracao:` in a file that has it.
+- **Breaking:** `Article`, `Lesson` and `Tour` properties are English: `module`, `access` (`public`, `account`),
+  `roles`, `notice`. Update a `visibleUsing()` or `articleUrl()` closure that reads `$article->acesso` and the rest.
+- **Breaking:** the default video disk is `lessons` (was `aulas`). Keep the old disk with `->videoDisk('aulas')`.
+- The index cache key moves to `v5`.
+
+### Added
+
+- `pt_BR` translation.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

@@ -195,11 +195,11 @@ class HelpArticle extends Page
             $parts[] = __('filament-help::help.article.updated', ['date' => self::formatDate($article->updated)]);
         }
 
-        if (filled($article->modulo)) {
-            $parts[] = $article->modulo;
+        if (filled($article->module)) {
+            $parts[] = $article->module;
         }
 
-        $parts[] = $article->funcoes !== [] ? implode(', ', $article->funcoes) : __('filament-help::help.article.all_roles');
+        $parts[] = $article->roles !== [] ? implode(', ', $article->roles) : __('filament-help::help.article.all_roles');
 
         return implode(' · ', $parts);
     }

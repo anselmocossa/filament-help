@@ -3,7 +3,7 @@
 namespace Filament\Help\Support;
 
 /**
- * A guided tour: the steps of one screen, read from a file with `tipo: visita`.
+ * A guided tour: the steps of one screen, read from a file with `type: tour`.
  */
 class Tour
 {
@@ -15,7 +15,7 @@ class Tour
         public readonly string $title,
         public readonly string $screen,
         public readonly array $steps = [],
-        public readonly string $acesso = 'publico',
+        public readonly string $access = 'public',
     ) {}
 
     /**
@@ -28,7 +28,7 @@ class Tour
             'title' => $this->title,
             'screen' => $this->screen,
             'steps' => $this->steps,
-            'acesso' => $this->acesso,
+            'access' => $this->access,
         ];
     }
 
@@ -42,7 +42,7 @@ class Tour
             title: $data['title'],
             screen: $data['screen'],
             steps: $data['steps'] ?? [],
-            acesso: $data['acesso'] ?? 'publico',
+            access: $data['access'] ?? 'public',
         );
     }
 }

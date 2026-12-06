@@ -1,11 +1,11 @@
 ---
 title: Abrir a caixa
 description: "Escolha a caixa e abra a sessão para começar a vender."
-modulo: Vendas
-acesso: publico
-formato: aula
+module: Vendas
+access: public
+format: lesson
 video: primeiros-passos/abrir.mp4
-duracao: "1:03"
+duration: "1:03"
 ---
 
 ## Passo a passo

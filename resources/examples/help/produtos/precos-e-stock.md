@@ -1,8 +1,8 @@
 ---
 title: Preços e stock de um produto
 description: O que significam o preço, o preço antigo, o custo e o stock de segurança.
-modulo: Loja
-actualizado: 2026-12-04
+module: Loja
+updated: 2026-12-04
 screens: [demo.shop.products.index, demo.shop.products.create, demo.shop.products.edit]
 hotspots:
   demo.shop.products.form.price: O preço que o cliente paga, com IVA incluído.

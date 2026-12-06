@@ -22,7 +22,7 @@ function videoUrlOf(string $path = OPEN): string
 beforeEach(fn () => signIn());
 
 afterEach(function () {
-    lessonPlugin()->videoUrl(null)->videoDisk('aulas')->articleUrl(null)->visibleUsing(null);
+    lessonPlugin()->videoUrl(null)->videoDisk('lessons')->articleUrl(null)->visibleUsing(null);
 });
 
 // Learning tab
@@ -256,7 +256,7 @@ it('gives a guest no progress', function () {
 
 it('warns when the video of a lesson is missing on the disk', function () {
     $this->artisan('help:check')
-        ->expectsOutputToContain('aulas/orfa/sem-ficheiro.md: the video [orfa/nao-existe.mp4] is missing on the disk [aulas]')
+        ->expectsOutputToContain('aulas/orfa/sem-ficheiro.md: the video [orfa/nao-existe.mp4] is missing on the disk [lessons]')
         ->expectsOutputToContain('0 error(s)')
         ->assertExitCode(0);
 });

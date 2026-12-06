@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
  * Records a lesson: runs resources/recorder/record.mjs (Node and Playwright) and turns the .webm it
  * gives into an .mp4 with ffmpeg (H.264, the start cut, ready to stream).
  *
- * A step with a sentence (`diz:`) is spoken: before the browser starts, the voice command turns each
+ * A step with a sentence (`say:`) is spoken: before the browser starts, the voice command turns each
  * sentence into a sound file, the browser waits on each step for its sentence to end, and ffmpeg lays
  * the sentences on the video at the moment their step began. Without sentences the video has no sound.
  */
@@ -114,7 +114,7 @@ class Recorder
             }
 
             if (blank($this->voice)) {
-                throw new RuntimeException('The lesson has sentences (diz:) but no voice: give help:record --voice="<command with {text} and {out}>".');
+                throw new RuntimeException('The lesson has sentences (say:) but no voice: give help:record --voice="<command with {text} and {out}>".');
             }
 
             $out = $work.'/say-'.($index + 1).'.wav';

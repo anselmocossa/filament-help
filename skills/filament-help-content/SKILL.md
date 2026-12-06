@@ -13,8 +13,8 @@ folder the help site fills):
 |---|---|---|
 | A `?` on a button, field, column or entry, and its row in **Help topics** | article | `hotspots:` |
 | "What is this app?" and the article cards in **Learning** | article | `screens:` |
-| A **Guided tour** button in **Help topics** | tour | `tipo: visita` |
-| A video card in **Learning**, with progress | lesson | `formato: aula` (+ `record:` to record it) |
+| A **Guided tour** button in **Help topics** | tour | `type: tour` |
+| A video card in **Learning**, with progress | lesson | `format: lesson` (+ `record:` to record it) |
 
 Work in this order: find the tags of the screen, write the article with its hotspots, then the tour, then the
 lesson. Check with `help:check` at the end.
@@ -52,9 +52,9 @@ article on the help site and the short texts of the `?`.
 ---
 title: Sessões de Caixa
 description: "Uma sessão de caixa é o turno de trabalho de uma caixa registadora."
-modulo: pos
-acesso: publico
-actualizado: 2026-12-04
+module: pos
+access: public 
+updated: 2026-12-04
 screens: [store.cash-sessions.index, store.cash-sessions.create, store.cash-sessions.view, store.cash-sessions.edit]
 hotspots:
   store.cash-sessions.actions.create: "Abre um turno novo: escolhe a caixa registadora e indica o valor inicial (fundo de troco)."
@@ -80,7 +80,7 @@ Rules for hotspot texts:
 - Only components present on the page get a row: a filter field shows only while the filter panel is open.
 
 `screens:` makes the article "What is this app?" on those screens and puts it in the Learning cards of the same
-`modulo`. A file with neither `screens` nor `hotspots` is ignored by the plugin (it may still be a page of the help
+`module`. A file with neither `screens` nor `hotspots` is ignored by the plugin (it may still be a page of the help
 site).
 
 ## 3. Guided tour of a screen
@@ -90,10 +90,10 @@ Clicking it dims the page, rings each target in turn and shows "Step 1 of N" wit
 
 ```yaml
 ---
-tipo: visita
+type: tour
 title: Conferir as sessões de caixa
 description: Onde se abre um turno e como se lê a diferença no fecho.
-modulo: pos
+module: pos
 screen: store.cash-sessions.index
 steps:
   - target: store.cash-sessions.actions.create
@@ -113,21 +113,21 @@ steps:
 - Each step: a title of 2 to 5 words and one sentence that says why it matters, not what it is called.
 - A step whose target is not on the page is skipped at run time; `help:check` fails on a target that does not exist.
 - Keep tours next to the article they come from (`pos/visitas/conferir-sessoes-caixa.md`). A help site that
-  publishes the same folder must skip `tipo: visita` files: they are not pages.
+  publishes the same folder must skip `type: tour` files: they are not pages.
 
 ## 4. Video lesson, recorded by `help:record`
 
-A lesson is an article with `formato: aula` and a `video`. With a `record:` list the plugin records the video itself
+A lesson is an article with `format: lesson` and a `video`. With a `record:` list the plugin records the video itself
 on a running copy of the app: nobody touches the mouse, and when the screen changes you record again.
 
 ```yaml
 ---
 title: Abrir uma sessão de caixa e encontrá-la na lista
 description: "Abra uma sessão pelo painel e depois encontre-a na lista pela pesquisa."
-modulo: pos
-acesso: publico
-actualizado: 2026-12-04
-formato: aula
+module: pos
+access: public 
+updated: 2026-12-04
+format: lesson
 video: aulas/pos/abrir-e-encontrar-sessao.mp4
 screens: [store.cash-sessions.index, store.cash-sessions.create]
 record:
@@ -177,7 +177,7 @@ Rules for the script:
 - Quote numbers (`text: "1500"`) and any text with a colon.
 - Keep it under a minute: one task per lesson. The body under the header is the written step by step of the same
   task, for those who prefer to read.
-- Do not write `duracao`: the command writes it after recording.
+- Do not write `duration`: the command writes it after recording.
 
 Record on a local or QA copy, never in production (the command refuses), with a test account:
 
@@ -215,12 +215,12 @@ disk; it warns on duplicates and missing videos. Then open the screen, click the
 | Key | Where | Meaning |
 |---|---|---|
 | `title`, `description` | all | Card title and one-line summary |
-| `modulo` | all | Groups the Learning cards; shown under the article title |
-| `acesso` | all | `publico` is shown to everyone; anything else needs `visibleUsing()` |
-| `funcoes` | article | Who it is for (`[Caixa, Gestor]`); empty means every role |
-| `aviso` | article | A warning box above the text |
-| `actualizado` | article, lesson | Date, `YYYY-MM-DD` |
+| `module` | all | Groups the Learning cards; shown under the article title |
+| `access` | all | `publico` is shown to everyone; anything else needs `visibleUsing()` |
+| `roles` | article | Who it is for (`[Caixa, Gestor]`); empty means every role |
+| `notice` | article | A warning box above the text |
+| `updated` | article, lesson | Date, `YYYY-MM-DD` |
 | `screens` | article, lesson | Screens where it appears |
 | `hotspots` | article | `tag: text` for each `?` |
-| `tipo: visita`, `screen`, `steps` | tour | A guided tour |
-| `formato: aula`, `video`, `duracao`, `record` | lesson | A video lesson and its recording script |
+| `type: tour`, `screen`, `steps` | tour | A guided tour |
+| `format: lesson`, `video`, `duration`, `record` | lesson | A video lesson and its recording script |

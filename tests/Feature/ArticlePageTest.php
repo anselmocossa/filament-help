@@ -42,7 +42,7 @@ it('answers 404 for a missing, hidden or ignored article', function (string $url
     $this->get($url)->assertNotFound();
 })->with([
     'missing' => '/admin/help/nao-existe.md',
-    'hidden by acesso' => '/admin/help/interno.md',
+    'hidden by access' => '/admin/help/interno.md',
     'ignored (no screens or hotspots)' => '/admin/help/sem-ajuda.md',
     'dot dot in the path' => '/admin/help/produtos/..%2F..%2Fsecret.md',
     'dot dot first' => '/admin/help/..%2Fsecret.md',

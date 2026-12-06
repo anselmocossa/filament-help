@@ -1,12 +1,12 @@
 ---
 title: Registar um cliente
 description: "Veja como criar um cliente novo, do botão ao aviso de confirmação."
-modulo: Loja
-acesso: publico
-actualizado: 2026-12-04
-formato: aula
+module: Loja
+access: public
+updated: 2026-12-04
+format: lesson
 video: clientes/registar-cliente.mp4
-duracao: "0:15"
+duration: "0:15"
 screens: [demo.shop.customers.create]
 record:
   - open: /shop/customers

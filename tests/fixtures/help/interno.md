@@ -1,8 +1,8 @@
 ---
 title: Margens de lucro
 description: Só para a gestão.
-acesso: interno
-modulo: Vendas
+access: internal
+module: Vendas
 screens: [store.products.index]
 ---
 

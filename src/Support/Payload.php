@@ -72,12 +72,12 @@ class Payload
         $others = collect();
 
         if ($source instanceof InspectableSource) {
-            $modules = $topics->pluck('modulo')->filter()->unique()->all();
+            $modules = $topics->pluck('module')->filter()->unique()->all();
             $paths = $topics->pluck('path')->all();
 
             if ($modules !== []) {
                 $others = $source->articles()
-                    ->filter(fn (Article $article): bool => in_array($article->modulo, $modules, true)
+                    ->filter(fn (Article $article): bool => in_array($article->module, $modules, true)
                         && ! in_array($article->path, $paths, true)
                         && $source->canSee($article));
             }
@@ -99,10 +99,10 @@ class Payload
             return collect();
         }
 
-        $modules = $topics->pluck('modulo')->filter()->unique()->all();
+        $modules = $topics->pluck('module')->filter()->unique()->all();
 
         return $source->lessons()
-            ->filter(fn (Lesson $lesson): bool => (in_array($screen, $lesson->screens, true) || ($lesson->modulo !== null && in_array($lesson->modulo, $modules, true)))
+            ->filter(fn (Lesson $lesson): bool => (in_array($screen, $lesson->screens, true) || ($lesson->module !== null && in_array($lesson->module, $modules, true)))
                 && $source->canSee($lesson))
             ->values();
     }

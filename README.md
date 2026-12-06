@@ -68,7 +68,7 @@ side with the progress.*
   and opens the callout (heading "Definition", the text and, when it comes from an article, "Learn more"). Esc
   closes the callout.
 - **Learning**: the "Learning center" and "Community" buttons (hidden without a URL), then cards for the lessons
-  and the articles of the same `modulo`. The envelope on each card is a `mailto:` link ("Share by email").
+  and the articles of the same `module`. The envelope on each card is a `mailto:` link ("Share by email").
 
 ## Writing the help with an AI agent
 
@@ -93,7 +93,7 @@ use Filament\Help\Sources\LocalSource;
 $panel->plugin(
     FilamentHelpPlugin::make()
         ->product('store')
-        ->source(LocalSource::make(base_path('docs/ajuda/store')))
+        ->source(LocalSource::make(base_path('docs/help')))
 );
 ```
 
@@ -105,8 +105,8 @@ FilamentHelpPlugin::make()
     ->source(LocalSource::make($folder)->name('Help'))   // where the .md files are
     ->articleUrl('https://help.example.com/store')        // optional: open articles on your help site
     ->visibleUsing(fn (Article $a, $user) => true)       // who sees each article
-    ->videoDisk('aulas')                                 // disk with the lesson videos; default 'aulas'
-    ->videoUrl('https://cdn.example.com/aulas')           // optional: string base URL or Closure(Lesson): ?string
+    ->videoDisk('lessons')                               // disk with the lesson videos; default 'lessons'
+    ->videoUrl('https://cdn.example.com/lessons')           // optional: string base URL or Closure(Lesson): ?string
     ->learningCenterUrl('https://learn.example.com')     // "Learning center" button; null or omitted hides it
     ->communityUrl(fn () => 'https://community.example.com') // "Community" button; string, Closure or null
     ->color('info')                                      // buttons, selected topic, callout header, tour; default 'success'
@@ -159,7 +159,7 @@ follows `color()` when not set. `panelColor()` uses the shades 700 to 950 for th
 the callout. The plugin writes only the colours you change, as CSS variables in the panel head
 (`--fh-accent-*`, `--fh-dot-*`, `--fh-panel-*`), so a theme can also set them in its own CSS.
 
-Without `visibleUsing()` only articles with `acesso: publico` (or no `acesso`) are shown. With it, the closure
+Without `visibleUsing()` only articles with `access: public` (or no `access`) are shown. With it, the closure
 decides for every article.
 
 ## How screens and components are named
@@ -192,11 +192,11 @@ replaces the tag. Pass `merge: true`.
 ---
 title: Create a product
 description: One line, shown in the topics panel.
-modulo: Sales                      # shown in the meta line under the title
-funcoes: [Cashier, Manager]        # who the article is for ("todas as funções" when empty)
-aviso: Only for the owner.         # optional "Aviso" callout above the text
-acesso: publico                    # anything else needs visibleUsing()
-actualizado: 2026-12-04
+module: Sales                      # shown in the meta line under the title
+roles: [Cashier, Manager]         # who the article is for (every role when empty)
+notice: Only for the owner.         # optional callout above the text
+access: public                     # anything else needs visibleUsing()
+updated: 2026-12-04
 screens: [store.products.create, store.products.edit]   # where it appears in "Help topics"
 hotspots:                          # the text of each ? dot
   store.products.form.price: Price with VAT, as the customer pays it.
@@ -207,6 +207,10 @@ hotspots:                          # the text of each ? dot
 The full article, in markdown.
 ```
 
+The header keys are English, whatever the language of your help. Help folders written for 1.x with Portuguese
+keys (`tipo: visita`, `formato: aula`, `modulo`, `acesso: publico|conta`, `actualizado`, `duracao`, `funcoes`, `aviso`,
+`diz`) still work; when a file has both, the English key wins.
+
 A file with neither `screens` nor `hotspots` is ignored by the plugin. A hotspot applies to every screen of
 the same resource (`form.price` serves Create and Edit). Quote a value that has a colon.
 
@@ -214,7 +218,7 @@ Tours are files of their own:
 
 ```yaml
 ---
-tipo: visita
+type: tour
 title: Create the first product
 screen: store.products.create
 steps:
@@ -252,13 +256,13 @@ variables only (light and dark follow the panel):
   code blocks, previous and next, and "Nesta página" with a line and a dot that follow the scroll.
 - "Foi útil?": Sim/Não, with a comment after Não. Votes go to the table `filament_help_votes` (one per user and
   article, the user id comes from the panel). Routes: `help-api/votes` (POST, throttled).
-- `.md` and "Copiar o texto" are offered only for `acesso: publico` articles, served by `help-api/markdown/{path}`.
+- `.md` and "Copiar o texto" are offered only for `access: public` articles, served by `help-api/markdown/{path}`.
 - `FilamentHelpPlugin::make()->productName('Store')` names the product in the breadcrumb (default: the product slug).
 - Lessons keep their layout: player, "Percurso" and the same bars.
 
 ## Lessons (video)
 
-Video lessons ("aulas") are `.md` files with `formato: aula`, the same format as the TED Help centre. They show
+Video lessons are `.md` files with `format: lesson`, the same format as the TED Help centre. They show
 in the Learning tab and open in the same page as the articles (`/{panel}/help/{path}`), with a player, the body
 in markdown and the course path ("Percurso") on the side.
 
@@ -266,11 +270,11 @@ in markdown and the course path ("Percurso") on the side.
 ---
 title: Open the till
 description: One line, shown on the card.
-modulo: Sales                 # shows on the screens whose articles have the same module
-acesso: publico               # same rule as articles (visibleUsing())
-formato: aula                 # makes it a lesson
+module: Sales                 # shows on the screens whose articles have the same module
+access: public                # same rule as articles (visibleUsing())
+format: lesson                # makes it a lesson
 video: sales/open-the-till.mp4   # path on the video disk: relative, no `..`
-duracao: "1:03"               # shown on the card and under the player (quote it)
+duration: "1:03"              # shown on the card and under the player (quote it)
 screens: [store.pos.index]    # optional: also shows on these screens
 ---
 
@@ -287,13 +291,13 @@ A **course** is a folder with a `meta.json` that has `pages`, the order of its l
 ```
 
 The cards of the Learning tab are in course order: first the lessons that name the screen in `screens`, together
-with those of the same `modulo` as the screen's articles.
+with those of the same `module` as the screen's articles.
 
-**Where the video comes from.** `videoDisk()` names a filesystem disk (default `aulas`) and `video` is a path on it.
+**Where the video comes from.** `videoDisk()` names a filesystem disk (default `lessons`) and `video` is a path on it.
 Without `videoUrl()` the plugin serves the file from the disk on a temporary signed route of the panel
 (`/{panel}/help-api/video/{lesson}`, valid for one hour, login required): a disk that can sign its own URLs (S3)
 gets a redirect, a local disk is streamed with `Accept-Ranges` so the player can seek. With `videoUrl()` the
-plugin only builds the URL: a string is a base URL (`https://cdn.example.com/aulas` plus the `video` path), a Closure
+plugin only builds the URL: a string is a base URL (`https://cdn.example.com/lessons` plus the `video` path), a Closure
 receives the `Lesson` and returns the URL (or null for the signed route).
 
 **Progress.** Run `php artisan migrate`: the plugin loads the migration of the table `filament_help_lesson_progress`
@@ -310,7 +314,7 @@ course path to your own help site (for TED, help.ted.co.mz), and the lesson page
 ### Recording lessons with `help:record`
 
 A lesson can carry its own script. `help:record` plays it in a headless browser on the running app, records the
-screen, saves the `.mp4` on the video disk at the lesson's `video` path and writes `duracao` back to the `.md`.
+screen, saves the `.mp4` on the video disk at the lesson's `video` path and writes `duration` back to the `.md`.
 When a screen changes, record again: the lesson always shows the screen the customer has.
 
 ![Recorded by help:record](https://raw.githubusercontent.com/anselmocossa/filament-help/main/art/help-record.gif)
@@ -332,17 +336,17 @@ The recording starts on the first page that loads, at 1280x720.
 
 #### A voice that explains each step
 
-Give a step a sentence with `diz:` (or `say:`): it is spoken while the step plays, and the step waits for the
-sentence to end, so the video keeps a calm pace and the voice always matches the screen. A step with only `diz:`
+Give a step a sentence with `say:`: it is spoken while the step plays, and the step waits for the
+sentence to end, so the video keeps a calm pace and the voice always matches the screen. A step with only `say:`
 is a pause with a sentence.
 
 ```yaml
 record:
   - open: /point-of-sale
-    diz: "Este é o ecrã de venda. Antes de vender, abra a caixa do seu turno."
-  - click: { button: Abrir Sessão de Caixa }
-    diz: "Clique em Abrir Sessão de Caixa."
-  - diz: "Pronto. A caixa está aberta."
+    say: "This is the sales screen. Before you sell, open the till for your shift."
+  - click: { button: Open till session }
+    say: "Click Open till session."
+  - say: "Done. The till is open."
 ```
 
 The voice is any command that writes a sentence to a sound file: pass it with `--voice` (or the
@@ -350,11 +354,12 @@ The voice is any command that writes a sentence to a sound file: pass it with `-
 for you. Each sentence is made before the browser starts and laid on the video at the moment its step began.
 
 ```bash
-php artisan help:record aulas/pos/abrir-caixa --user=demo@example.com --voice="say -o {out} {text}"   # the Mac voice
+php artisan help:record lessons/pos/open-the-till --user=demo@example.com --voice="say -o {out} {text}"   # the Mac voice
 ```
 
 A lesson with sentences and no voice is not recorded. Without sentences the video has no sound, as before.
-Write numbers in words ("mil e quinhentos") when the voice reads digits badly.
+The sentences are in the language of your help: the keys are English, the text is yours. Write numbers in
+words ("one thousand five hundred") when the voice reads digits badly.
 
 #### A complete lesson: from the customer to the order
 
@@ -362,18 +367,18 @@ This is the whole `.md` of a lesson of the demo,
 [`aulas/encomendas/primeira-encomenda.md`](https://github.com/anselmocossa/filament-help/blob/main/resources/examples/help/aulas/encomendas/primeira-encomenda.md). Its
 `record:` list goes through three resources: it creates a customer, then a product, then an order for that
 customer with that product. The header is what `help:record` plays; the text after it is what the customer reads
-under the video. `duracao` was written by the command after recording (1:09).
+under the video. `duration` was written by the command after recording (1:09).
 
 ````markdown
 ---
 title: Do cliente à encomenda
 description: "Registe um cliente, crie o produto e faça a primeira encomenda, num só percurso."
-modulo: Loja
-acesso: publico
-actualizado: 2026-12-04
-formato: aula
+module: Loja
+access: public
+updated: 2026-12-04
+format: lesson
 video: encomendas/primeira-encomenda.mp4
-duracao: "1:09"
+duration: "1:09"
 screens: [demo.shop.orders.create]
 record:
   # 1. O cliente

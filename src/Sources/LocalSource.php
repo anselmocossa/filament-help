@@ -256,7 +256,7 @@ class LocalSource implements InspectableSource
     protected function tourVisible(Tour $tour): bool
     {
         // A tour is as visible as an article with the same access.
-        return $this->canSee(new Article(path: $tour->path, title: $tour->title, acesso: $tour->acesso));
+        return $this->canSee(new Article(path: $tour->path, title: $tour->title, access: $tour->access));
     }
 
     protected function user(): mixed
@@ -274,7 +274,7 @@ class LocalSource implements InspectableSource
     protected function index(): array
     {
         $signature = $this->signature();
-        $key = 'filament-help:index:v4:'.md5($this->path);
+        $key = 'filament-help:index:v5:'.md5($this->path);
         $cached = Cache::get($key);
 
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
@@ -352,19 +352,20 @@ class LocalSource implements InspectableSource
 
             try {
                 [$meta, $body] = Frontmatter::parse((string) file_get_contents($file->getPathname()));
+                $meta = Frontmatter::normalize($meta);
             } catch (Throwable $e) {
                 $index['errors'][] = ['file' => $path, 'message' => 'YAML: '.$e->getMessage()];
 
                 continue;
             }
 
-            if (($meta['tipo'] ?? null) === 'visita') {
+            if (($meta['type'] ?? null) === 'tour') {
                 $this->addTour($index, $path, $meta);
 
                 continue;
             }
 
-            if (($meta['formato'] ?? null) === 'aula') {
+            if (($meta['format'] ?? null) === 'lesson') {
                 $this->addLesson($index, $path, $meta, $body);
 
                 continue;
@@ -383,13 +384,13 @@ class LocalSource implements InspectableSource
                 title: $this->title($meta, $body, $path),
                 description: is_scalar($meta['description'] ?? null) ? trim((string) $meta['description']) : '',
                 body: $body,
-                modulo: is_scalar($meta['modulo'] ?? null) ? (string) $meta['modulo'] : null,
-                acesso: is_scalar($meta['acesso'] ?? null) ? (string) $meta['acesso'] : 'publico',
-                updated: Frontmatter::date($meta['actualizado'] ?? $meta['updated'] ?? null),
+                module: is_scalar($meta['module'] ?? null) ? (string) $meta['module'] : null,
+                access: is_scalar($meta['access'] ?? null) ? (string) $meta['access'] : 'public',
+                updated: Frontmatter::date($meta['updated'] ?? null),
                 screens: $screens,
                 hotspots: $hotspots,
-                funcoes: $this->strings($meta['funcoes'] ?? []),
-                aviso: is_scalar($meta['aviso'] ?? null) ? trim((string) $meta['aviso']) : '',
+                roles: $this->strings($meta['roles'] ?? []),
+                notice: is_scalar($meta['notice'] ?? null) ? trim((string) $meta['notice']) : '',
             ))->toArray();
 
             foreach ($hotspots as $tag => $text) {
@@ -413,8 +414,8 @@ class LocalSource implements InspectableSource
     }
 
     /**
-     * A lesson is a file with `formato: aula`. It needs no screens: it shows on the screens it names
-     * and on the screens whose articles have the same `modulo`.
+     * A lesson is a file with `format: lesson`. It needs no screens: it shows on the screens it names
+     * and on the screens whose articles have the same `module`.
      *
      * @param  array<string, mixed>  $index
      * @param  array<string, mixed>  $meta
@@ -437,21 +438,21 @@ class LocalSource implements InspectableSource
             return;
         }
 
-        $duration = $meta['duracao'] ?? $meta['duration'] ?? null;
+        $duration = $meta['duration'] ?? null;
 
         $index['lessons'][$path] = (new Lesson(
             path: $path,
             title: $this->title($meta, $body, $path),
             description: is_scalar($meta['description'] ?? null) ? trim((string) $meta['description']) : '',
             body: $body,
-            modulo: is_scalar($meta['modulo'] ?? null) ? (string) $meta['modulo'] : null,
-            acesso: is_scalar($meta['acesso'] ?? null) ? (string) $meta['acesso'] : 'publico',
-            updated: Frontmatter::date($meta['actualizado'] ?? $meta['updated'] ?? null),
+            module: is_scalar($meta['module'] ?? null) ? (string) $meta['module'] : null,
+            access: is_scalar($meta['access'] ?? null) ? (string) $meta['access'] : 'public',
+            updated: Frontmatter::date($meta['updated'] ?? null),
             screens: $this->strings($meta['screens'] ?? []),
             video: $clean,
             duration: is_scalar($duration) && trim((string) $duration) !== '' ? trim((string) $duration) : null,
-            funcoes: $this->strings($meta['funcoes'] ?? []),
-            aviso: is_scalar($meta['aviso'] ?? null) ? trim((string) $meta['aviso']) : '',
+            roles: $this->strings($meta['roles'] ?? []),
+            notice: is_scalar($meta['notice'] ?? null) ? trim((string) $meta['notice']) : '',
         ))->toArray();
     }
 
@@ -521,7 +522,7 @@ class LocalSource implements InspectableSource
                 if (isset($index['lessons'][$lessonPath])) {
                     $paths[] = $lessonPath;
                 } elseif (! isset($index['articles'][$lessonPath])) {
-                    $index['errors'][] = ['file' => $course['file'], 'message' => "The page [{$page}] is not a lesson (`formato: aula`) in this folder."];
+                    $index['errors'][] = ['file' => $course['file'], 'message' => "The page [{$page}] is not a lesson (`format: lesson`) in this folder."];
                 }
             }
 
@@ -584,7 +585,7 @@ class LocalSource implements InspectableSource
             title: is_scalar($meta['title'] ?? null) ? (string) $meta['title'] : Str::headline(pathinfo($path, PATHINFO_FILENAME)),
             screen: $screen,
             steps: $steps,
-            acesso: is_scalar($meta['acesso'] ?? null) ? (string) $meta['acesso'] : 'publico',
+            access: is_scalar($meta['access'] ?? null) ? (string) $meta['access'] : 'public',
         ))->toArray();
     }
 

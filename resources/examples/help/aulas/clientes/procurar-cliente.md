@@ -1,12 +1,12 @@
 ---
 title: Procurar um cliente na lista
 description: "Use a pesquisa e os filtros da lista para encontrar um cliente."
-modulo: Loja
-acesso: publico
-actualizado: 2026-12-04
-formato: aula
+module: Loja
+access: public
+updated: 2026-12-04
+format: lesson
 video: clientes/procurar-cliente.mp4
-duracao: "0:07"
+duration: "0:07"
 screens: [demo.shop.customers.index, demo.shop.customers.create]
 record:
   - open: /shop/customers
