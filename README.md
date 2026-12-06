@@ -326,8 +326,35 @@ record:
 ```
 
 A target is a help tag (the `data-help` the plugin draws), or `{ button: ... }`, `{ text: ... }` or
-`{ selector: ... }`. Before each click and each typing the element gets a short green ring, so the viewer sees
-where it happens. The recording starts on the first page that loads, at 1280x720, with no sound.
+`{ selector: ... }`. The video looks like a person at work: a drawn mouse pointer glides to each element on a
+curve, rests on it and clicks with a ripple, the page scrolls smoothly, and the typing has a human, uneven pace.
+The recording starts on the first page that loads, at 1280x720.
+
+#### A voice that explains each step
+
+Give a step a sentence with `diz:` (or `say:`): it is spoken while the step plays, and the step waits for the
+sentence to end, so the video keeps a calm pace and the voice always matches the screen. A step with only `diz:`
+is a pause with a sentence.
+
+```yaml
+record:
+  - open: /point-of-sale
+    diz: "Este é o ecrã de venda. Antes de vender, abra a caixa do seu turno."
+  - click: { button: Abrir Sessão de Caixa }
+    diz: "Clique em Abrir Sessão de Caixa."
+  - diz: "Pronto. A caixa está aberta."
+```
+
+The voice is any command that writes a sentence to a sound file: pass it with `--voice` (or the
+`FILAMENT_HELP_VOICE` environment variable), with `{text}` for the sentence and `{out}` for the file, both quoted
+for you. Each sentence is made before the browser starts and laid on the video at the moment its step began.
+
+```bash
+php artisan help:record aulas/pos/abrir-caixa --user=demo@example.com --voice="say -o {out} {text}"   # the Mac voice
+```
+
+A lesson with sentences and no voice is not recorded. Without sentences the video has no sound, as before.
+Write numbers in words ("mil e quinhentos") when the voice reads digits badly.
 
 #### A complete lesson: from the customer to the order
 
@@ -419,7 +446,7 @@ php artisan help:record --all --user=demo@example.com      # every lesson with a
   run in production, and so does the sign-in route it uses: a signed URL, valid for 10 minutes and good for one
   use, so the command never handles a password.
 - It needs Node, Playwright (`npm i -D playwright && npx playwright install chromium`) and ffmpeg. Options:
-  `--node`, `--ffmpeg`, `--chromium` (a Chromium of your own: give the `chrome-headless-shell` binary, the full
+  `--node`, `--ffmpeg`, `--voice`, `--chromium` (a Chromium of your own: give the `chrome-headless-shell` binary, the full
   Chrome leaves a grey band at the bottom of the video), `--panel`; `FILAMENT_HELP_PLAYWRIGHT` may point to a
   Playwright package outside the project.
 - The customer sees none of this: only the finished video in the Learning tab.

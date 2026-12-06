@@ -4,6 +4,17 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-06
+
+### Added
+
+- `help:record` speaks: a step takes a sentence with `diz:` (or `say:`), and a step with only `diz:` is a pause with a
+  sentence. `--voice` (or `FILAMENT_HELP_VOICE`) is the command that writes `{text}` to the sound file `{out}`. Each
+  step waits for its sentence to end, and ffmpeg lays the sentences on the video where their steps began (AAC sound).
+- The recording looks like a person at work: a drawn mouse pointer glides to each element on a curve, rests on it and
+  clicks with a ripple; the page scrolls smoothly and the typing has an uneven, human pace. This replaces the green
+  ring around the element.
+
 ## [1.3.1] - 2026-12-06
 
 ### Added

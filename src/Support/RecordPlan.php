@@ -14,12 +14,19 @@ use InvalidArgumentException;
  *       - click: { button: Criar }
  *       - wait: 3
  *
+ * A step can also say something: `diz: "Clique em Criar."` next to the action is spoken while the
+ * step plays (the step waits for the end of the sentence), and a step with only `diz:` is a pause
+ * with a sentence. The voice is made by the command given to `help:record --voice`.
+ *
  * A target is a help tag (the `data-help` the plugin draws), or an object with `button` (the label
  * of a button or link), `text` (any visible text) or `selector` (a CSS selector).
  */
 class RecordPlan
 {
     public const ACTIONS = ['open', 'click', 'type', 'wait'];
+
+    /** The keys that hold the sentence a step says. */
+    public const NARRATION = ['diz', 'say'];
 
     /**
      * @param  array<int, array<string, mixed>>  $steps
@@ -40,23 +47,70 @@ class RecordPlan
         foreach ($record as $index => $step) {
             $number = $index + 1;
 
-            if (! is_array($step) || count($step) !== 1) {
+            if (! is_array($step)) {
                 throw new InvalidArgumentException("Step {$number}: write one action per step (".implode(', ', self::ACTIONS).').');
             }
 
-            $action = (string) array_key_first($step);
-            $value = $step[$action];
+            $say = static::narration($step, $number);
+            $actions = array_diff_key($step, array_flip(self::NARRATION));
 
-            $steps[] = match ($action) {
+            if (count($actions) > 1 || ($actions === [] && $say === null)) {
+                throw new InvalidArgumentException("Step {$number}: write one action per step (".implode(', ', self::ACTIONS).').');
+            }
+
+            if ($actions === []) {
+                $steps[] = ['action' => 'say', 'say' => $say];
+
+                continue;
+            }
+
+            $action = (string) array_key_first($actions);
+            $value = $actions[$action];
+
+            $parsed = match ($action) {
                 'open' => ['action' => 'open', 'path' => static::path($value, $number)],
                 'click' => ['action' => 'click', 'target' => static::target($value, $number)],
                 'type' => static::type($value, $number),
                 'wait' => ['action' => 'wait', 'seconds' => static::seconds($value, $number)],
                 default => throw new InvalidArgumentException("Step {$number}: unknown action [{$action}], use ".implode(', ', self::ACTIONS).'.'),
             };
+
+            $steps[] = $say === null ? $parsed : $parsed + ['say' => $say];
         }
 
         return new static($steps);
+    }
+
+    /**
+     * Whether some step says something, so the recording needs a voice.
+     */
+    public function hasNarration(): bool
+    {
+        foreach ($this->steps as $step) {
+            if (filled($step['say'] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $step
+     */
+    protected static function narration(array $step, int $number): ?string
+    {
+        $found = array_values(array_intersect_key($step, array_flip(self::NARRATION)));
+
+        if ($found === []) {
+            return null;
+        }
+
+        if (count($found) > 1 || ! is_string($found[0]) || trim($found[0]) === '' || mb_strlen($found[0]) > 600) {
+            throw new InvalidArgumentException("Step {$number}: `diz` takes one sentence of text (up to 600 characters).");
+        }
+
+        return trim($found[0]);
     }
 
     protected static function path(mixed $value, int $number): string

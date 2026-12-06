@@ -90,7 +90,51 @@ it('says which step is wrong', function (mixed $record, string $message) {
     'type without text' => [[['open' => '/a'], ['type' => ['target' => 'a.b']]], 'Step 2: `type`'],
     'long wait' => [[['wait' => 60]], 'Step 1: `wait`'],
     'two actions' => [[['open' => '/a', 'wait' => 1]], 'Step 1: write one action'],
+    'no action' => [[[]], 'Step 1: write one action'],
 ]);
+
+it('reads the sentence a step says, and a step that only says something', function () {
+    $plan = RecordPlan::fromHeader([
+        ['open' => '/shop/customers', 'diz' => 'Esta é a lista de clientes.'],
+        ['diz' => 'Agora vamos criar um.'],
+        ['click' => 'demo.shop.customers.actions.create', 'say' => 'Clique em Criar.'],
+        ['wait' => 1],
+    ]);
+
+    expect($plan->steps)->toBe([
+        ['action' => 'open', 'path' => '/shop/customers', 'say' => 'Esta é a lista de clientes.'],
+        ['action' => 'say', 'say' => 'Agora vamos criar um.'],
+        ['action' => 'click', 'target' => ['kind' => 'tag', 'value' => 'demo.shop.customers.actions.create'], 'say' => 'Clique em Criar.'],
+        ['action' => 'wait', 'seconds' => 1.0],
+    ])->and($plan->hasNarration())->toBeTrue()
+        ->and(RecordPlan::fromHeader([['wait' => 1]])->hasNarration())->toBeFalse();
+});
+
+it('refuses an empty or doubled sentence', function (array $step) {
+    expect(fn () => RecordPlan::fromHeader([$step]))->toThrow(InvalidArgumentException::class, 'Step 1: `diz`');
+})->with([
+    'empty' => [['open' => '/a', 'diz' => '  ']],
+    'two' => [['open' => '/a', 'diz' => 'Um.', 'say' => 'Dois.']],
+    'not text' => [['diz' => ['a']]],
+]);
+
+it('quotes the sentence for the voice command and lays each sentence where its step began', function () {
+    expect(Recorder::voiceCommand('say -o {out} {text}', "Clique em 'Criar'.", '/tmp/a b.wav'))
+        ->toBe("say -o '/tmp/a b.wav' 'Clique em '\\''Criar'\\''.'");
+
+    $first = tempnam(sys_get_temp_dir(), 'fh');
+    $second = tempnam(sys_get_temp_dir(), 'fh');
+    $steps = [['action' => 'open', 'voice' => $first], ['action' => 'wait'], ['action' => 'say', 'voice' => $second]];
+    $clips = Recorder::clips($steps, [['step' => 0, 'at' => 1.2], ['step' => 2, 'at' => 6.75]], 1.5);
+
+    expect($clips)->toBe([['file' => $first, 'at' => 0.0], ['file' => $second, 'at' => 5.25]])
+        ->and(Recorder::audioFilter($clips))->toBe('[1:a]aresample=48000,adelay=0:all=1[a0];[2:a]aresample=48000,adelay=5250:all=1[a1];[a0][a1]amix=inputs=2:normalize=0:dropout_transition=0[voice]');
+});
+
+it('asks for a voice when the lesson says something', function () {
+    expect(fn () => (new Recorder)->record(['base' => 'http://x', 'login' => 'http://x', 'steps' => [['action' => 'say', 'say' => 'Olá.']]]))
+        ->toThrow(RuntimeException::class, '--voice');
+});
 
 it('writes the duration in the header and leaves the rest of the file alone', function () {
     $raw = "---\ntitle: A\nduracao: \"1:03\"\n---\n\nTexto\n";

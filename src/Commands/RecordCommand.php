@@ -31,7 +31,8 @@ class RecordCommand extends Command
         {--url= : Address of the running app; default APP_URL}
         {--node=node : The node binary}
         {--ffmpeg=ffmpeg : The ffmpeg binary}
-        {--chromium= : A Chromium to use instead of the one Playwright downloads}';
+        {--chromium= : A Chromium to use instead of the one Playwright downloads}
+        {--voice= : Shell command that says the sentence (the text placeholder) into a sound file (the out placeholder), for the diz: sentences; default FILAMENT_HELP_VOICE}';
 
     protected $description = 'Record lesson videos from the record: steps of their .md files';
 
@@ -73,7 +74,7 @@ class RecordCommand extends Command
             return self::FAILURE;
         }
 
-        $recorder->using($this->option('node'), $this->option('ffmpeg'), $this->option('chromium'));
+        $recorder->using($this->option('node'), $this->option('ffmpeg'), $this->option('chromium'), $this->option('voice') ?: (getenv('FILAMENT_HELP_VOICE') ?: null));
         $base = rtrim((string) ($this->option('url') ?: config('app.url')), '/');
         $panelUrl = $base.'/'.ltrim($panel->getPath(), '/');
         $failures = 0;

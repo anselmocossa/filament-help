@@ -8,7 +8,11 @@ use Symfony\Component\Process\Process;
 
 /**
  * Records a lesson: runs resources/recorder/record.mjs (Node and Playwright) and turns the .webm it
- * gives into an .mp4 with ffmpeg (H.264, no sound, the start cut, ready to stream).
+ * gives into an .mp4 with ffmpeg (H.264, the start cut, ready to stream).
+ *
+ * A step with a sentence (`diz:`) is spoken: before the browser starts, the voice command turns each
+ * sentence into a sound file, the browser waits on each step for its sentence to end, and ffmpeg lays
+ * the sentences on the video at the moment their step began. Without sentences the video has no sound.
  */
 class Recorder
 {
@@ -16,13 +20,19 @@ class Recorder
         protected string $node = 'node',
         protected string $ffmpeg = 'ffmpeg',
         protected ?string $chromium = null,
+        protected ?string $voice = null,
     ) {}
 
-    public function using(?string $node = null, ?string $ffmpeg = null, ?string $chromium = null): static
+    /**
+     * @param  string|null  $voice  A shell command that writes the sentence {text} to the sound file {out}
+     *                              (wav or aiff), for example `say -o {out} {text}` on a Mac.
+     */
+    public function using(?string $node = null, ?string $ffmpeg = null, ?string $chromium = null, ?string $voice = null): static
     {
         $this->node = $node ?? $this->node;
         $this->ffmpeg = $ffmpeg ?? $this->ffmpeg;
         $this->chromium = $chromium ?? $this->chromium;
+        $this->voice = filled($voice) ? $voice : $this->voice;
 
         return $this;
     }
@@ -37,6 +47,7 @@ class Recorder
     {
         $work = sys_get_temp_dir().'/filament-help-record-'.bin2hex(random_bytes(6));
         File::ensureDirectoryExists($work);
+        $plan['steps'] = $this->speak($plan['steps'], $work);
         file_put_contents($work.'/plan.json', json_encode($plan + ['out' => $work, 'width' => 1280, 'height' => 720], JSON_UNESCAPED_SLASHES));
 
         $browser = new Process(
@@ -59,11 +70,21 @@ class Recorder
         }
 
         $mp4 = $work.'/lesson.mp4';
+        $start = max(0, (float) ($result['start'] ?? 0));
+        $clips = static::clips($plan['steps'], $result['marks'] ?? [], $start);
+        $command = [$this->ffmpeg, '-y', '-v', 'error', '-ss', (string) $start, '-i', $result['video']];
+
+        foreach ($clips as $clip) {
+            $command = [...$command, '-i', $clip['file']];
+        }
+
+        $command = $clips === []
+            ? [...$command, '-an']
+            : [...$command, '-filter_complex', static::audioFilter($clips), '-map', '0:v', '-map', '[voice]', '-c:a', 'aac', '-b:a', '128k'];
+
         $convert = new Process([
-            $this->ffmpeg, '-y', '-v', 'error',
-            '-ss', (string) max(0, (float) ($result['start'] ?? 0)),
-            '-i', $result['video'],
-            '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '30', '-pix_fmt', 'yuv420p', '-r', '25',
+            ...$command,
+            '-c:v', 'libx264', '-preset', 'slow', '-crf', '30', '-pix_fmt', 'yuv420p', '-r', '25',
             '-movflags', '+faststart',
             $mp4,
         ], null, null, null, 300);
@@ -74,6 +95,94 @@ class Recorder
         }
 
         return ['file' => $mp4, 'seconds' => $this->seconds($mp4)];
+    }
+
+    /**
+     * Turns the sentence of each step into a sound file and writes its length on the step
+     * (`voice` and `narration`), so the browser knows how long to stay on it.
+     *
+     * @param  array<int, array<string, mixed>>  $steps
+     * @return array<int, array<string, mixed>>
+     *
+     * @throws RuntimeException
+     */
+    protected function speak(array $steps, string $work): array
+    {
+        foreach ($steps as $index => $step) {
+            if (blank($step['say'] ?? null)) {
+                continue;
+            }
+
+            if (blank($this->voice)) {
+                throw new RuntimeException('The lesson has sentences (diz:) but no voice: give help:record --voice="<command with {text} and {out}>".');
+            }
+
+            $out = $work.'/say-'.($index + 1).'.wav';
+            $process = Process::fromShellCommandline(static::voiceCommand($this->voice, (string) $step['say'], $out), null, null, null, 300);
+            $process->run();
+
+            if (! $process->isSuccessful() || ! is_file($out)) {
+                throw new RuntimeException('The voice command failed on step '.($index + 1).': '.trim($process->getErrorOutput() ?: $process->getOutput()));
+            }
+
+            $steps[$index]['voice'] = $out;
+            $steps[$index]['narration'] = round($this->seconds($out), 2);
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The voice command with the sentence and the file put in, each quoted for the shell.
+     */
+    public static function voiceCommand(string $template, string $text, string $out): string
+    {
+        return strtr($template, ['{text}' => escapeshellarg($text), '{out}' => escapeshellarg($out)]);
+    }
+
+    /**
+     * The sentences to lay on the video: each one at the moment its step began, counted from the
+     * cut start of the video.
+     *
+     * @param  array<int, array<string, mixed>>  $steps
+     * @param  array<int, array{step: int, at: float}>  $marks
+     * @return array<int, array{file: string, at: float}>
+     */
+    public static function clips(array $steps, array $marks, float $start): array
+    {
+        $clips = [];
+
+        foreach ($marks as $mark) {
+            $file = $steps[$mark['step']]['voice'] ?? null;
+
+            if (is_string($file) && is_file($file)) {
+                $clips[] = ['file' => $file, 'at' => max(0.0, round((float) $mark['at'] - $start, 3))];
+            }
+        }
+
+        return $clips;
+    }
+
+    /**
+     * The ffmpeg filter that delays each sentence to its moment and mixes them in one track, [voice].
+     * Input 0 is the video; the sentences are inputs 1, 2...
+     *
+     * @param  array<int, array{file: string, at: float}>  $clips
+     */
+    public static function audioFilter(array $clips): string
+    {
+        $parts = [];
+        $labels = '';
+
+        foreach (array_values($clips) as $index => $clip) {
+            $delay = (int) round($clip['at'] * 1000);
+            $parts[] = '['.($index + 1).':a]aresample=48000,adelay='.$delay.':all=1[a'.$index.']';
+            $labels .= '[a'.$index.']';
+        }
+
+        $parts[] = $labels.'amix=inputs='.count($clips).':normalize=0:dropout_transition=0[voice]';
+
+        return implode(';', $parts);
     }
 
     protected function seconds(string $file): float

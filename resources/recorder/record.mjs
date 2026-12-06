@@ -3,7 +3,12 @@
 //     node record.mjs plan.json
 //
 // The plan is written by the artisan command: { base, login, steps, out, width, height }.
-// Prints one JSON line: { "video": "<path of the .webm>", "start": <seconds to cut from the start> }.
+// Prints one JSON line: { "video": "<path of the .webm>", "start": <seconds to cut from the start>,
+// "marks": [{ "step": <index>, "at": <seconds> }] } (when each step with a sentence began).
+//
+// The video looks like a person at work: a drawn mouse pointer glides to each element on a curve,
+// rests on it, clicks with a ripple, and types at a human, uneven pace. A step with a sentence
+// (`say`, with its length in `narration`) stays on screen until the sentence ends.
 //
 // Playwright comes from the project (npm i -D playwright) or from FILAMENT_HELP_PLAYWRIGHT (the path
 // of a playwright package). FILAMENT_HELP_CHROMIUM may point to a Chromium to use instead of the
@@ -47,16 +52,113 @@ async function settle(page) {
     await sleep(600);
 }
 
-// A short ring around the element before acting on it, so the viewer sees where it happens.
-async function point(element) {
-    await element.scrollIntoViewIfNeeded();
-    await element.evaluate((node) => {
-        const previous = node.style.outline;
-        node.style.outline = '3px solid rgb(22 163 74)';
-        node.style.outlineOffset = '2px';
-        setTimeout(() => { node.style.outline = previous; }, 700);
+// The drawn pointer: headless Chromium records no mouse, so the page draws one that follows the
+// real mouse events Playwright sends, and a ripple on each press. It is added to every page.
+const pointerScript = () => {
+    const draw = () => {
+        if (document.getElementById('fh-pointer') || !document.body) {
+            return;
+        }
+
+        const style = document.createElement('style');
+        style.textContent = `
+            #fh-pointer{position:fixed;left:0;top:0;width:22px;height:22px;z-index:2147483647;pointer-events:none;
+                transform:translate(var(--x,-40px),var(--y,-40px));filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+            .fh-ripple{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:999px;z-index:2147483646;
+                pointer-events:none;border:2px solid rgba(22,163,74,.9);background:rgba(22,163,74,.18);animation:fh-ripple .55s ease-out forwards}
+            @keyframes fh-ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.25);opacity:0}}`;
+        document.head.appendChild(style);
+
+        const pointer = document.createElement('div');
+        pointer.id = 'fh-pointer';
+        pointer.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22"><path d="M3 2l15 9.2-6.6 1.4L8.6 19z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+        document.body.appendChild(pointer);
+
+        const saved = JSON.parse(sessionStorage.getItem('fh-pointer') || 'null');
+        const place = (x, y) => {
+            pointer.style.setProperty('--x', x + 'px');
+            pointer.style.setProperty('--y', y + 'px');
+        };
+
+        if (saved) {
+            place(saved.x, saved.y);
+        }
+
+        addEventListener('mousemove', (event) => {
+            place(event.clientX, event.clientY);
+            sessionStorage.setItem('fh-pointer', JSON.stringify({ x: event.clientX, y: event.clientY }));
+        }, true);
+        addEventListener('mousedown', (event) => {
+            const ripple = document.createElement('div');
+            ripple.className = 'fh-ripple';
+            ripple.style.left = event.clientX + 'px';
+            ripple.style.top = event.clientY + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 700);
+        }, true);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', draw);
+    } else {
+        draw();
+    }
+};
+
+const pointer = { x: size.width / 2, y: size.height / 2 };
+const between = (low, high) => low + Math.random() * (high - low);
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+// Brings the element into view with a smooth scroll (only when it is off screen), then glides the
+// pointer to its middle on a gentle curve, slower over longer distances, and rests a moment.
+async function point(page, element) {
+    await element.waitFor({ state: 'visible', timeout: 10000 });
+
+    const inView = await element.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+
+        return box.top >= 60 && box.bottom <= innerHeight - 20;
     });
-    await sleep(700);
+
+    if (!inView) {
+        await element.evaluate((node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        await sleep(700);
+    }
+
+    const box = await element.boundingBox();
+
+    if (!box) {
+        return;
+    }
+
+    const to = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const from = { ...pointer };
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const steps = Math.max(18, Math.min(60, Math.round(distance / 14)));
+    // A control point off the straight line, so the path bends like a hand's.
+    const bend = { x: (from.x + to.x) / 2 + between(-0.18, 0.18) * distance, y: (from.y + to.y) / 2 + between(-0.18, 0.18) * distance };
+
+    for (let i = 1; i <= steps; i++) {
+        const t = ease(i / steps);
+        const x = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * bend.x + t * t * to.x;
+        const y = (1 - t) * (1 - t) * from.y + 2 * (1 - t) * t * bend.y + t * t * to.y;
+        await page.mouse.move(x, y);
+        await sleep(14);
+    }
+
+    pointer.x = to.x;
+    pointer.y = to.y;
+    await sleep(between(280, 420));
+}
+
+// Types like a person: an uneven pace, a little longer after a space.
+async function typeText(page, text) {
+    const base = plan.typingDelay || 85;
+
+    for (const character of text) {
+        await page.keyboard.type(character);
+        await sleep(between(base * 0.6, base * 1.5) + (character === ' ' ? base * 0.6 : 0));
+    }
 }
 
 const browser = await playwright.chromium.launch(process.env.FILAMENT_HELP_CHROMIUM ? { executablePath: process.env.FILAMENT_HELP_CHROMIUM } : {});
@@ -75,29 +177,43 @@ try {
     await signIn.close();
 
     const context = await browser.newContext({ viewport: size, storageState: state, colorScheme: 'light', recordVideo: { dir: plan.out, size } });
+    await context.addInitScript(pointerScript);
     const page = await context.newPage();
-    const began = Date.now();
+    const marks = [];
+    const startedAt = Date.now();
     let start = null;
 
     if (plan.steps[0]?.action !== 'open') {
         await page.goto(plan.base);
         await settle(page);
-        start = (Date.now() - began) / 1000;
+        start = (Date.now() - startedAt) / 1000;
     }
 
     for (const [index, step] of plan.steps.entries()) {
+        let began = null;
+        const mark = () => {
+            began = Date.now();
+
+            if (step.narration) {
+                marks.push({ step: index, at: (began - startedAt) / 1000 });
+            }
+        };
+
         try {
             if (step.action === 'open') {
                 await page.goto(plan.base.replace(/\/$/, '') + step.path);
                 await settle(page);
-                start ??= (Date.now() - began) / 1000;
+                start ??= (Date.now() - startedAt) / 1000;
+                mark();
                 await sleep(900);
             } else if (step.action === 'click') {
+                mark();
                 const element = locate(page, step.target);
-                await point(element);
+                await point(page, element);
                 await element.click();
                 await settle(page);
             } else if (step.action === 'type') {
+                mark();
                 let element = locate(page, step.target);
                 const field = element.locator('input:not([type=hidden]), textarea, [contenteditable=true]').first();
 
@@ -105,17 +221,31 @@ try {
                     element = field;
                 }
 
-                await point(element);
+                await point(page, element);
                 await element.click();
                 // A field that already has a value (a 0 in a money field) is emptied first, so the
                 // video shows what is typed and not "01500".
                 if (await element.evaluate((node) => 'value' in node && node.value !== '').catch(() => false)) {
                     await element.fill('');
                 }
-                await element.pressSequentially(step.text, { delay: plan.typingDelay || 70 });
+                await typeText(page, step.text);
                 await sleep(400);
             } else if (step.action === 'wait') {
+                mark();
                 await sleep(step.seconds * 1000);
+            } else if (step.action === 'say') {
+                mark();
+            }
+
+            // The step stays until its sentence ends, with a breath after it.
+            if (step.narration) {
+                const left = step.narration * 1000 + 450 - (Date.now() - began);
+
+                if (left > 0) {
+                    await sleep(left);
+                }
+            } else {
+                await sleep(between(250, 450));
             }
         } catch (error) {
             throw new Error(`Step ${index + 1} (${step.action}): ${error.message.split('\n')[0]}`);
@@ -130,7 +260,7 @@ try {
     const file = join(plan.out, 'recording.webm');
     renameSync(await video.path(), file);
 
-    console.log(JSON.stringify({ video: file, start: start ?? 0 }));
+    console.log(JSON.stringify({ video: file, start: start ?? 0, marks }));
 } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
