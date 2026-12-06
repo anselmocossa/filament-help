@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-06
+
+### Added
+
+- `help:record` generates a JPEG poster from the recorded video for the lesson player. Set `poster_at` to choose
+  the frame, or use `--poster-only` to generate posters from existing videos.
+
 ## [2.1.1] - 2026-12-06
 
 ### Fixed

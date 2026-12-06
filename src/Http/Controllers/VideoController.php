@@ -6,6 +6,7 @@ use Filament\Facades\Filament;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\FilamentHelpPlugin;
 use Filament\Help\Support\SafePath;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -25,7 +26,7 @@ class VideoController
         'mov' => 'video/quicktime',
     ];
 
-    public function __invoke(string $path): Response
+    public function __invoke(Request $request, string $path): Response
     {
         /** @var FilamentHelpPlugin $plugin */
         $plugin = Filament::getCurrentPanel()->getPlugin(FilamentHelpPlugin::ID);
@@ -34,8 +35,9 @@ class VideoController
         abort_unless($source instanceof InspectableSource, 404);
 
         $lesson = $source->lesson($path);
-        $video = $lesson?->video === null ? null : SafePath::clean($lesson->video);
-        $type = $video === null ? null : (self::TYPES[strtolower(pathinfo($video, PATHINFO_EXTENSION))] ?? null);
+        $poster = $request->boolean('poster');
+        $video = $poster ? $lesson?->posterPath() : ($lesson?->video === null ? null : SafePath::clean($lesson->video));
+        $type = $poster ? 'image/jpeg' : (self::TYPES[strtolower(pathinfo($video ?? '', PATHINFO_EXTENSION))] ?? null);
 
         abort_if($video === null || $type === null, 404);
 

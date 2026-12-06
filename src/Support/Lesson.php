@@ -43,6 +43,13 @@ class Lesson extends Article
         return $this->course['lessons'][$this->position + 1] ?? null;
     }
 
+    public function posterPath(): ?string
+    {
+        $video = $this->video === null ? null : SafePath::clean($this->video);
+
+        return $video === null ? null : $video.'.poster.jpg';
+    }
+
     public function toArray(): array
     {
         return parent::toArray() + [

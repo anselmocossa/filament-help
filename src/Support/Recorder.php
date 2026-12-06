@@ -191,6 +191,37 @@ class Recorder
         return implode(';', $parts);
     }
 
+    /** Extract a JPEG from the finished video. The caller owns the temporary file. */
+    public function poster(string $video, ?float $at = null, ?float $seconds = null): string
+    {
+        $duration = $seconds ?? $this->seconds($video);
+        $at = min($at ?? ($duration * 0.3), max(0, $duration - 0.1));
+        $poster = tempnam(sys_get_temp_dir(), 'filament-help-poster-');
+
+        if ($poster === false) {
+            throw new RuntimeException('A temporary file could not be created for the poster.');
+        }
+
+        try {
+            $extract = new Process([
+                $this->ffmpeg, '-y', '-v', 'error', '-ss', (string) $at, '-i', $video,
+                '-map', '0:v:0', '-frames:v', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2', '-update', '1', $poster,
+            ], null, null, null, 60);
+            $extract->run();
+            clearstatcache(true, $poster);
+
+            if (! $extract->isSuccessful() || filesize($poster) === 0) {
+                throw new RuntimeException('ffmpeg could not extract the poster: '.trim($extract->getErrorOutput()));
+            }
+
+            return $poster;
+        } catch (\Throwable $error) {
+            unlink($poster);
+
+            throw $error;
+        }
+    }
+
     protected function seconds(string $file): float
     {
         $probe = new Process([$this->ffmpeg, '-i', $file], null, null, null, 60);

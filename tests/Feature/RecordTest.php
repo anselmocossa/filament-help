@@ -47,6 +47,8 @@ class FakeRecorder extends Recorder
     /** @var array<int, array<string, mixed>> */
     public array $plans = [];
 
+    public ?float $posterAt = null;
+
     public function record(array $plan): array
     {
         $this->plans[] = $plan;
@@ -54,6 +56,15 @@ class FakeRecorder extends Recorder
         file_put_contents($file, 'MP4');
 
         return ['file' => $file, 'seconds' => 11.48];
+    }
+
+    public function poster(string $video, ?float $at = null, ?float $seconds = null): string
+    {
+        $this->posterAt = $at;
+        $poster = tempnam(sys_get_temp_dir(), 'fh-test-poster-');
+        file_put_contents($poster, 'JPEG');
+
+        return $poster;
     }
 }
 
@@ -181,7 +192,7 @@ it('records a lesson, saves the video on the disk and writes the duration', func
     $this->artisan('help:record', ['lessons' => ['aulas/primeiros-passos/abrir'], '--user' => 'gravador@example.com', '--url' => 'http://localhost:8095'])
         ->assertSuccessful();
 
-    Storage::disk('lessons')->assertExists('primeiros-passos/abrir.mp4');
+    Storage::disk('lessons')->assertExists(['primeiros-passos/abrir.mp4', 'primeiros-passos/abrir.mp4.poster.jpg']);
 
     expect(file_get_contents($folder.'/aulas/primeiros-passos/abrir.md'))->toContain('duration: "0:11"')
         ->and($recorder->plans)->toHaveCount(1)
@@ -192,7 +203,7 @@ it('records a lesson, saves the video on the disk and writes the duration', func
 });
 
 it('records a real login without signing in first or writing the password in the plan', function () {
-    Storage::fake('aulas');
+    Storage::fake('lessons');
     $folder = recordFolder();
     $file = $folder.'/aulas/primeiros-passos/abrir.md';
     file_put_contents($file, str_replace('  - open: /products/create', <<<'YAML'
@@ -283,4 +294,25 @@ it('refuses an unsigned URL and answers 404 in production', function () {
 
     $this->get($url)->assertNotFound();
     $this->assertGuest();
+});
+
+it('backfills a poster at the requested time without replaying the lesson', function () {
+    $disk = Storage::fake('lessons');
+    $video = 'primeiros-passos/abrir.mp4';
+    $disk->put($video, 'existing video');
+    $folder = recordFolder();
+    $file = $folder.'/aulas/primeiros-passos/abrir.md';
+    $markdown = str_replace('duration:', "poster_at: 7.5\nduration:", file_get_contents($file));
+    file_put_contents($file, $markdown);
+    recordPlugin()->source(LocalSource::make($folder));
+    $recorder = new FakeRecorder;
+    app()->instance(Recorder::class, $recorder);
+
+    $this->artisan('help:record', ['lessons' => ['aulas/primeiros-passos/abrir'], '--poster-only' => true])->assertSuccessful();
+
+    expect($recorder->plans)->toBe([])
+        ->and($recorder->posterAt)->toBe(7.5)
+        ->and($disk->get($video))->toBe('existing video')
+        ->and($disk->get($video.'.poster.jpg'))->toBe('JPEG')
+        ->and(file_get_contents($file))->toBe($markdown);
 });

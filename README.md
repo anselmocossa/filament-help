@@ -361,6 +361,22 @@ A lesson with sentences and no voice is not recorded. Without sentences the vide
 The sentences are in the language of your help: the keys are English, the text is yours. Write numbers in
 words ("one thousand five hundred") when the voice reads digits badly.
 
+#### Lesson covers
+
+`help:record` also saves a JPEG next to the video on the same disk, as `lesson.mp4.poster.jpg`.
+It uses a real frame from 30% of the recording. To choose a specific frame, add `poster_at: 45`
+to the lesson header, where the value is the time in seconds in the finished video.
+
+To add covers to existing recordings without replaying the lesson or rewriting its Markdown:
+
+```bash
+php artisan help:record aulas/pos/abrir-caixa --panel=admin --poster-only
+php artisan help:record --panel=admin --all --poster-only
+```
+
+Publish the JPEG with the video. When the JPEG is on the video disk, the in-panel player loads it
+over the same signed media route as the video.
+
 #### Show the sign-in screen
 
 For a lesson that begins before signing in, open the panel login page and give the recorder its three form targets:

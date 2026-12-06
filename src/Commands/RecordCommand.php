@@ -10,6 +10,7 @@ use Filament\Help\Support\Recorder;
 use Filament\Help\Support\RecordPlan;
 use Filament\Panel;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -25,7 +26,8 @@ class RecordCommand extends Command
 {
     protected $signature = 'help:record
         {lessons?* : Lesson paths, like lessons/customers/create-customer.md}
-        {--all : Every lesson that has a record: list}
+        {--all : Every lesson with a record list, or every video with --poster-only}
+        {--poster-only : Make JPEG posters for existing videos without replaying the lessons}
         {--panel= : The panel, when more than one uses the plugin}
         {--user= : Email or id of the account that records (a test account)}
         {--url= : Address of the running app; default APP_URL}
@@ -60,9 +62,10 @@ class RecordCommand extends Command
             return self::FAILURE;
         }
 
-        $user = $this->user();
+        $posterOnly = $this->option('poster-only');
+        $user = $posterOnly ? null : $this->user();
 
-        if ($user === null) {
+        if (! $posterOnly && $user === null) {
             return self::FAILURE;
         }
 
@@ -78,18 +81,28 @@ class RecordCommand extends Command
         $base = rtrim((string) ($this->option('url') ?: config('app.url')), '/');
         $panelUrl = $base.'/'.ltrim($panel->getPath(), '/');
         $failures = 0;
+        $disk = Storage::disk($plugin->getVideoDisk());
 
         foreach ($lessons as $lesson) {
             try {
                 $file = rtrim($source->getPath(), '/').'/'.$lesson->path;
                 $raw = (string) file_get_contents($file);
                 [$meta] = Frontmatter::parse($raw);
-                $plan = RecordPlan::fromHeader($meta['record'] ?? null);
+                $at = $this->posterTime($meta['poster_at'] ?? null);
+                $posterPath = $lesson->posterPath();
 
-                if (blank($lesson->video)) {
+                if ($posterPath === null) {
                     throw new \InvalidArgumentException('The lesson has no `video:` path to save to.');
                 }
 
+                if ($posterOnly) {
+                    $this->posterFromDisk($disk, $recorder, $lesson->video, $posterPath, $at);
+                    $this->components->info("Poster written to {$posterPath}");
+
+                    continue;
+                }
+
+                $plan = RecordPlan::fromHeader($meta['record'] ?? null);
                 $session = $plan->usesLoginForm()
                     ? $this->formLogin()
                     : ['login' => $this->loginUrl($panel, $base, $user)];
@@ -102,14 +115,22 @@ class RecordCommand extends Command
                     ]);
                 });
 
-                $stream = fopen($result['file'], 'r');
-                Storage::disk($plugin->getVideoDisk())->put($lesson->video, $stream);
-                is_resource($stream) && fclose($stream);
+                $poster = $recorder->poster($result['file'], $at, $result['seconds']);
+
+                try {
+                    $this->store($disk, $lesson->video, $result['file']);
+                    $this->store($disk, $posterPath, $poster);
+                } finally {
+                    unlink($poster);
+                }
 
                 $duration = RecordPlan::duration($result['seconds']);
-                file_put_contents($file, RecordPlan::writeDuration($raw, $duration));
+                if (file_put_contents($file, RecordPlan::writeDuration($raw, $duration)) === false) {
+                    throw new \RuntimeException('The lesson duration could not be saved.');
+                }
 
                 $this->components->twoColumnDetail($lesson->video, "{$duration}, on the [{$plugin->getVideoDisk()}] disk");
+                $this->components->info("Poster written to {$posterPath}");
             } catch (Throwable $error) {
                 $failures++;
                 $this->components->error("{$lesson->path}: {$error->getMessage()}");
@@ -117,6 +138,63 @@ class RecordCommand extends Command
         }
 
         return $failures === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    protected function posterTime(mixed $at): ?float
+    {
+        if ($at === null) {
+            return null;
+        }
+
+        if (! is_numeric($at) || ! is_finite((float) $at) || $at < 0) {
+            throw new \InvalidArgumentException('`poster_at` must be a non-negative time in seconds.');
+        }
+
+        return (float) $at;
+    }
+
+    protected function posterFromDisk(Filesystem $disk, Recorder $recorder, string $video, string $posterPath, ?float $at): void
+    {
+        $source = $disk->readStream($video);
+        if (! is_resource($source)) {
+            throw new \RuntimeException("The video [{$video}] could not be read.");
+        }
+
+        $local = tmpfile();
+        $poster = null;
+
+        try {
+            if ($local === false || stream_copy_to_stream($source, $local) === false || ! fflush($local)) {
+                throw new \RuntimeException('The video could not be copied to a temporary file.');
+            }
+
+            $poster = $recorder->poster(stream_get_meta_data($local)['uri'], $at);
+            $this->store($disk, $posterPath, $poster);
+        } finally {
+            fclose($source);
+            if (is_resource($local)) {
+                fclose($local);
+            }
+            if ($poster !== null) {
+                unlink($poster);
+            }
+        }
+    }
+
+    protected function store(Filesystem $disk, string $path, string $file): void
+    {
+        $stream = fopen($file, 'rb');
+        if ($stream === false) {
+            throw new \RuntimeException("The generated file [{$path}] could not be read.");
+        }
+
+        try {
+            if (! $disk->put($path, $stream)) {
+                throw new \RuntimeException("The file [{$path}] could not be saved.");
+            }
+        } finally {
+            fclose($stream);
+        }
     }
 
     protected function panel(): ?Panel
@@ -169,6 +247,10 @@ class RecordCommand extends Command
         $all = $source->lessons();
 
         if ($this->option('all')) {
+            if ($this->option('poster-only')) {
+                return $all;
+            }
+
             return $all->filter(function (Lesson $lesson) use ($source): bool {
                 try {
                     [$meta] = Frontmatter::parse((string) file_get_contents(rtrim($source->getPath(), '/').'/'.$lesson->path));

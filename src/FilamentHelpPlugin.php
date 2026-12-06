@@ -29,6 +29,7 @@ use Filament\Support\Facades\FilamentAsset;
 use Filament\Support\Facades\FilamentColor;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -245,6 +246,22 @@ class FilamentHelpPlugin implements Plugin
             'filament.'.$this->panelId.'.help-api.video',
             now()->addHour(),
             ['path' => $lesson->path],
+            absolute: false,
+        );
+    }
+
+    public function posterLink(Lesson $lesson): ?string
+    {
+        $poster = $lesson->posterPath();
+
+        if ($poster === null || ! Storage::disk($this->getVideoDisk())->exists($poster)) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute(
+            'filament.'.$this->panelId.'.help-api.video',
+            now()->addHour(),
+            ['path' => $lesson->path, 'poster' => 1],
             absolute: false,
         );
     }

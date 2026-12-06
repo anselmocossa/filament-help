@@ -4,6 +4,7 @@ use Filament\Facades\Filament;
 use Filament\Help\FilamentHelpPlugin;
 use Filament\Help\Models\LessonProgress;
 use Filament\Help\Tests\Support\TestUser;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 
 const OPEN = 'aulas/primeiros-passos/abrir.md';
@@ -275,4 +276,22 @@ it('checks the videos on the disk named with videoDisk', function () {
     $this->artisan('help:check')
         ->expectsOutputToContain('aulas/primeiros-passos/abrir.md: the video [primeiros-passos/abrir.mp4] is missing on the disk [outro]')
         ->assertExitCode(0);
+});
+
+it('uses the generated JPEG as the player poster on a signed URL', function () {
+    $disk = Storage::disk('lessons');
+    $asset = 'primeiros-passos/abrir.mp4.poster.jpg';
+    $disk->put($asset, 'JPEG');
+
+    try {
+        $plugin = lessonPlugin();
+        $poster = $plugin->posterLink($plugin->getSource()->lesson(OPEN));
+
+        expect($poster)->toContain('poster=1');
+        $this->get('/admin/help/'.OPEN)->assertOk()->assertSee('poster=', false);
+        $this->get($poster)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->get('/admin/help-api/video/'.OPEN.'?poster=1')->assertForbidden();
+    } finally {
+        $disk->delete($asset);
+    }
 });

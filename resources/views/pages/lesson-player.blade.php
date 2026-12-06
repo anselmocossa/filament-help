@@ -9,6 +9,7 @@
             <video
                 class="fi-help-player-video"
                 src="{{ $data['video'] }}"
+                @if ($data['poster']) poster="{{ $data['poster'] }}" @endif
                 controls
                 preload="metadata"
                 playsinline

@@ -109,6 +109,7 @@ class HelpArticle extends Page
 
         return [
             'video' => $plugin->videoLink($lesson),
+            'poster' => $plugin->posterLink($lesson),
             'state' => $state,
             'course' => $lesson->course === null ? null : ['title' => $lesson->course['title']],
             'items' => $items,
