@@ -4,6 +4,13 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-06
+
+### Added
+
+- `data-help-label` names an element in the panel and on its `?`, ahead of the field label, `aria-label` and the text.
+  For an element whose text is long (a tile with its number and trend), without changing what a screen reader hears.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added

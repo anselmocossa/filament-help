@@ -232,6 +232,10 @@ A step whose element is not on the screen is skipped, unless it has `always: tru
 no highlight. Use it for an element that only appears later (a field inside a modal, a button that shows once
 the cart has lines) and say in the text where to find it.
 
+An element of your own markup (a custom page, a widget) gets a `?` with a `data-help="..."` attribute of your choice.
+The panel names it from its field label, its `aria-label` or its text; `data-help-label="..."` names it explicitly,
+which helps when the text is long (a tile with a number and a trend).
+
 Images next to an article (`![x](img/form.png)`) and links to other articles (`[x](stock.md)`) are resolved
 against the folder of the article and rewritten to the routes of the plugin.
 

@@ -90,6 +90,11 @@
     }
 
     function labelOf(element, tag) {
+        // An element can name itself for the panel, without changing what a screen reader hears.
+        if (element.getAttribute('data-help-label')) {
+            return element.getAttribute('data-help-label').replace(/\s+/g, ' ').trim();
+        }
+
         var node =
             $('.fi-fo-field-label-content', element) ||
             $('.fi-in-entry-label', element) ||
