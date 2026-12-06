@@ -4,6 +4,14 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-06
+
+### Added
+
+- `help:record` can show the real sign-in form using a `login` step. The optional `continue` target supports forms
+  that ask for the email before showing the password.
+- A `see` step checks that the expected element is visible before continuing the recording.
+
 ## [2.0.0] - 2026-12-06
 
 The keys you write are English, for every language of help. The text stays in yours.

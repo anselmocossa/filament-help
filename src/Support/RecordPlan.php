@@ -25,7 +25,7 @@ use InvalidArgumentException;
  */
 class RecordPlan
 {
-    public const ACTIONS = ['open', 'click', 'type', 'wait'];
+    public const ACTIONS = ['open', 'login', 'click', 'type', 'see', 'wait'];
 
     /** The keys that hold the sentence a step says. */
     public const NARRATION = ['say', 'diz'];
@@ -71,7 +71,8 @@ class RecordPlan
 
             $parsed = match ($action) {
                 'open' => ['action' => 'open', 'path' => static::path($value, $number)],
-                'click' => ['action' => 'click', 'target' => static::target($value, $number)],
+                'login' => static::login($value, $number),
+                'click', 'see' => ['action' => $action, 'target' => static::target($value, $number)],
                 'type' => static::type($value, $number),
                 'wait' => ['action' => 'wait', 'seconds' => static::seconds($value, $number)],
                 default => throw new InvalidArgumentException("Step {$number}: unknown action [{$action}], use ".implode(', ', self::ACTIONS).'.'),
@@ -81,6 +82,11 @@ class RecordPlan
         }
 
         return new static($steps);
+    }
+
+    public function usesLoginForm(): bool
+    {
+        return in_array('login', array_column($this->steps, 'action'), true);
     }
 
     /**
@@ -142,6 +148,29 @@ class RecordPlan
         }
 
         throw new InvalidArgumentException("Step {$number}: the target is a help tag or { button | text | selector: ... }.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function login(mixed $value, int $number): array
+    {
+        if (! is_array($value) || ! isset($value['email'], $value['password'], $value['submit'])) {
+            throw new InvalidArgumentException("Step {$number}: `login` takes the email, password and submit targets.");
+        }
+
+        $action = [
+            'action' => 'login',
+            'email' => static::target($value['email'], $number),
+            'password' => static::target($value['password'], $number),
+            'submit' => static::target($value['submit'], $number),
+        ];
+
+        if (isset($value['continue'])) {
+            $action['continue'] = static::target($value['continue'], $number);
+        }
+
+        return $action;
     }
 
     /**

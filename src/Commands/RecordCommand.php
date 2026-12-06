@@ -90,12 +90,14 @@ class RecordCommand extends Command
                     throw new \InvalidArgumentException('The lesson has no `video:` path to save to.');
                 }
 
+                $session = $plan->usesLoginForm()
+                    ? $this->formLogin()
+                    : ['login' => $this->loginUrl($panel, $base, $user)];
                 $result = null;
 
-                $this->components->task("Recording {$lesson->path}", function () use ($recorder, $plan, $panel, $panelUrl, $base, $user, &$result): void {
-                    $result = $recorder->record([
+                $this->components->task("Recording {$lesson->path}", function () use ($recorder, $plan, $panelUrl, $session, &$result): void {
+                    $result = $recorder->record($session + [
                         'base' => $panelUrl,
-                        'login' => $this->loginUrl($panel, $base, $user),
                         'steps' => $plan->steps,
                     ]);
                 });
@@ -183,6 +185,22 @@ class RecordCommand extends Command
         $wanted->diff($all->pluck('path'))->each(fn (string $path) => $this->components->warn("No lesson [{$path}]."));
 
         return $all->filter(fn (Lesson $lesson): bool => $wanted->contains($lesson->path))->values();
+    }
+
+    /** @return array{loginUser: string} */
+    protected function formLogin(): array
+    {
+        $email = (string) $this->option('user');
+
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('A recorded login needs --user=<test email>.');
+        }
+
+        if (getenv('FILAMENT_HELP_RECORD_PASSWORD') === false || getenv('FILAMENT_HELP_RECORD_PASSWORD') === '') {
+            throw new \InvalidArgumentException('A recorded login needs FILAMENT_HELP_RECORD_PASSWORD in the environment.');
+        }
+
+        return ['loginUser' => $email];
     }
 
     /**

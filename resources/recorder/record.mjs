@@ -2,7 +2,7 @@
 //
 //     node record.mjs plan.json
 //
-// The plan is written by the artisan command: { base, login, steps, out, width, height }.
+// The plan is written by the artisan command: { base, login or loginUser, steps, out, width, height }.
 // Prints one JSON line: { "video": "<path of the .webm>", "start": <seconds to cut from the start>,
 // "marks": [{ "step": <index>, "at": <seconds> }] } (when each step with a sentence began).
 //
@@ -161,21 +161,70 @@ async function typeText(page, text) {
     }
 }
 
-const browser = await playwright.chromium.launch(process.env.FILAMENT_HELP_CHROMIUM ? { executablePath: process.env.FILAMENT_HELP_CHROMIUM } : {});
+async function typeIn(page, element, text) {
+    await point(page, element);
+    await element.click();
 
-try {
-    // Sign in once, outside the recording.
-    const signIn = await browser.newContext({ viewport: size });
-    const signInPage = await signIn.newPage();
-    const response = await signInPage.goto(plan.login);
+    if (await element.evaluate((node) => 'value' in node && node.value !== '').catch(() => false)) {
+        await element.fill('');
+    }
 
-    if (!response || response.status() >= 400 || new URL(signInPage.url()).pathname.endsWith('/login')) {
+    await typeText(page, text);
+    await sleep(400);
+}
+
+async function signInOnScreen(page, step) {
+    const loginPage = new URL(page.url());
+    if (loginPage.origin !== new URL(plan.base).origin) {
+        throw new Error('The login form must be on the app being recorded.');
+    }
+
+    await typeIn(page, locate(page, step.email), plan.loginUser);
+
+    if (step.continue) {
+        const next = locate(page, step.continue);
+        await point(page, next);
+        await next.click();
+    }
+
+    const password = locate(page, step.password);
+    await password.waitFor({ state: 'visible', timeout: 10000 });
+    if (new URL(page.url()).origin !== loginPage.origin || (await password.getAttribute('type')) !== 'password') {
+        throw new Error('The login step needs a password field on the app being recorded.');
+    }
+
+    await typeIn(page, password, process.env.FILAMENT_HELP_RECORD_PASSWORD);
+
+    const submit = locate(page, step.submit);
+    await point(page, submit);
+    await submit.click();
+    await page.waitForURL((url) => url.origin === loginPage.origin && url.pathname !== loginPage.pathname, { timeout: 10000 });
+    await settle(page);
+}
+
+async function signedInState(browser) {
+    if (!plan.login) {
+        return undefined;
+    }
+
+    const context = await browser.newContext({ viewport: size });
+    const page = await context.newPage();
+    const response = await page.goto(plan.login);
+
+    if (!response || response.status() >= 400 || new URL(page.url()).pathname.endsWith('/login')) {
         throw new Error(`Sign-in failed (${response ? response.status() : 'no answer'}). Is the app running at ${plan.base} and not in production?`);
     }
 
-    const state = await signIn.storageState();
-    await signIn.close();
+    const state = await context.storageState();
+    await context.close();
 
+    return state;
+}
+
+const browser = await playwright.chromium.launch(process.env.FILAMENT_HELP_CHROMIUM ? { executablePath: process.env.FILAMENT_HELP_CHROMIUM } : {});
+
+try {
+    const state = await signedInState(browser);
     const context = await browser.newContext({ viewport: size, storageState: state, colorScheme: 'light', recordVideo: { dir: plan.out, size } });
     await context.addInitScript(pointerScript);
     const page = await context.newPage();
@@ -206,6 +255,9 @@ try {
                 start ??= (Date.now() - startedAt) / 1000;
                 mark();
                 await sleep(900);
+            } else if (step.action === 'login') {
+                mark();
+                await signInOnScreen(page, step);
             } else if (step.action === 'click') {
                 mark();
                 const element = locate(page, step.target);
@@ -221,15 +273,10 @@ try {
                     element = field;
                 }
 
-                await point(page, element);
-                await element.click();
-                // A field that already has a value (a 0 in a money field) is emptied first, so the
-                // video shows what is typed and not "01500".
-                if (await element.evaluate((node) => 'value' in node && node.value !== '').catch(() => false)) {
-                    await element.fill('');
-                }
-                await typeText(page, step.text);
-                await sleep(400);
+                await typeIn(page, element, step.text);
+            } else if (step.action === 'see') {
+                await locate(page, step.target).waitFor({ state: 'visible', timeout: 10000 });
+                mark();
             } else if (step.action === 'wait') {
                 mark();
                 await sleep(step.seconds * 1000);

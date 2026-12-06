@@ -38,7 +38,7 @@ class Recorder
     }
 
     /**
-     * @param  array{base: string, login: string, steps: array<int, array<string, mixed>>}  $plan
+     * @param  array{base: string, login?: string, loginUser?: string, steps: array<int, array<string, mixed>>}  $plan
      * @return array{file: string, seconds: float}
      *
      * @throws RuntimeException
@@ -118,7 +118,13 @@ class Recorder
             }
 
             $out = $work.'/say-'.($index + 1).'.wav';
-            $process = Process::fromShellCommandline(static::voiceCommand($this->voice, (string) $step['say'], $out), null, null, null, 300);
+            $process = Process::fromShellCommandline(
+                static::voiceCommand($this->voice, (string) $step['say'], $out),
+                null,
+                ['FILAMENT_HELP_RECORD_PASSWORD' => false],
+                null,
+                300,
+            );
             $process->run();
 
             if (! $process->isSuccessful() || ! is_file($out)) {

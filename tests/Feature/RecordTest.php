@@ -81,6 +81,28 @@ it('reads the record: steps of a lesson', function () {
     ]);
 });
 
+it('reads a recorded login and a visibility checkpoint', function () {
+    $plan = RecordPlan::fromHeader([
+        ['open' => '/login'],
+        ['login' => [
+            'email' => ['selector' => 'input[type=email]'],
+            'password' => ['selector' => 'input[type=password]'],
+            'submit' => ['button' => 'Entrar'],
+        ]],
+        ['see' => ['text' => 'Caixa fechada']],
+    ]);
+
+    expect($plan->usesLoginForm())->toBeTrue()
+        ->and($plan->steps[1])->toBe([
+            'action' => 'login',
+            'email' => ['kind' => 'selector', 'value' => 'input[type=email]'],
+            'password' => ['kind' => 'selector', 'value' => 'input[type=password]'],
+            'submit' => ['kind' => 'button', 'value' => 'Entrar'],
+        ])
+        ->and($plan->steps[2])->toBe(['action' => 'see', 'target' => ['kind' => 'text', 'value' => 'Caixa fechada']])
+        ->and(RecordPlan::fromHeader([['wait' => 1]])->usesLoginForm())->toBeFalse();
+});
+
 it('says which step is wrong', function (mixed $record, string $message) {
     expect(fn () => RecordPlan::fromHeader($record))->toThrow(InvalidArgumentException::class, $message);
 })->with([
@@ -88,6 +110,7 @@ it('says which step is wrong', function (mixed $record, string $message) {
     'unknown action' => [[['press' => 'x']], 'Step 1: unknown action [press]'],
     'open off the panel' => [[['open' => 'https://example.com']], 'Step 1: `open`'],
     'type without text' => [[['open' => '/a'], ['type' => ['target' => 'a.b']]], 'Step 2: `type`'],
+    'incomplete login' => [[['login' => ['email' => 'example']]], 'Step 1: `login`'],
     'long wait' => [[['wait' => 60]], 'Step 1: `wait`'],
     'two actions' => [[['open' => '/a', 'wait' => 1]], 'Step 1: write one action'],
     'no action' => [[[]], 'Step 1: write one action'],
@@ -166,6 +189,42 @@ it('records a lesson, saves the video on the disk and writes the duration', func
         ->and($recorder->plans[0]['login'])->toStartWith('http://localhost:8095/admin/help-api/record-login/'.$user->id.'?')
         ->and($recorder->plans[0]['login'])->toContain('signature=')
         ->and($recorder->plans[0]['steps'][1])->toBe(['action' => 'type', 'target' => ['kind' => 'tag', 'value' => 'admin.products.form.name'], 'text' => 'Caneta azul']);
+});
+
+it('records a real login without signing in first or writing the password in the plan', function () {
+    Storage::fake('aulas');
+    $folder = recordFolder();
+    $file = $folder.'/aulas/primeiros-passos/abrir.md';
+    file_put_contents($file, str_replace('  - open: /products/create', <<<'YAML'
+  - open: /login
+  - login:
+      email: { selector: 'input[type=email]' }
+      continue: { button: Continuar }
+      password: { selector: 'input[type=password]' }
+      submit: { button: Entrar }
+YAML, file_get_contents($file)));
+    recordPlugin()->source(LocalSource::make($folder));
+    TestUser::query()->create(['email' => 'gravador@example.com']);
+    $recorder = new FakeRecorder;
+    app()->instance(Recorder::class, $recorder);
+    $previous = getenv('FILAMENT_HELP_RECORD_PASSWORD');
+
+    try {
+        putenv('FILAMENT_HELP_RECORD_PASSWORD');
+        $arguments = ['lessons' => ['aulas/primeiros-passos/abrir'], '--user' => 'gravador@example.com'];
+        $this->artisan('help:record', $arguments)->expectsOutputToContain('FILAMENT_HELP_RECORD_PASSWORD')->assertFailed();
+        expect($recorder->plans)->toBe([]);
+
+        putenv('FILAMENT_HELP_RECORD_PASSWORD=recording-fixture-value');
+        $this->artisan('help:record', $arguments)->assertSuccessful();
+
+        expect($recorder->plans[0]['loginUser'])->toBe('gravador@example.com')
+            ->and($recorder->plans[0]['steps'][1]['continue'])->toBe(['kind' => 'button', 'value' => 'Continuar'])
+            ->and($recorder->plans[0])->not->toHaveKey('login')
+            ->and(json_encode($recorder->plans))->not->toContain('recording-fixture-value');
+    } finally {
+        putenv($previous === false ? 'FILAMENT_HELP_RECORD_PASSWORD' : 'FILAMENT_HELP_RECORD_PASSWORD='.$previous);
+    }
 });
 
 it('records every lesson with a record: list with --all', function () {

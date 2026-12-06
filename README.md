@@ -361,6 +361,26 @@ A lesson with sentences and no voice is not recorded. Without sentences the vide
 The sentences are in the language of your help: the keys are English, the text is yours. Write numbers in
 words ("one thousand five hundred") when the voice reads digits badly.
 
+#### Show the sign-in screen
+
+For a lesson that begins before signing in, open the panel login page and give the recorder its three form targets:
+
+```yaml
+record:
+  - open: /login
+  - login:
+      email: { selector: 'input[type=email]' }
+      password: { selector: 'input[type=password]' }
+      submit: { button: Entrar }
+  - see: { text: Workspace }
+```
+
+Pass the test account's email with `--user` and supply its password via the environment variable
+`FILAMENT_HELP_RECORD_PASSWORD`. A script with a `login` step starts signed out and uses the real form
+on camera. For an email-first form, add a `continue` target under `login` to reveal the password field.
+The password is entered only into a password field on the app's origin.
+A `see` step waits until its target is visible, and fails the recording if the expected screen never appears.
+
 #### A complete lesson: from the customer to the order
 
 This is the whole `.md` of a lesson of the demo,
