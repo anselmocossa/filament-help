@@ -59,6 +59,10 @@ class CheckCommand extends Command
         $screens = Screens::all($panel, $plugin->getProduct());
         $manifest = app(Manifest::class)->read();
         $tags = array_keys($manifest['tags']);
+        // The topbar items are tagged in the browser, so they never reach the manifest.
+        $known = [...$tags, ...Screens::topbarTags($plugin->getProduct())];
+        // `*` (help for every screen) is a screen like any other here.
+        $valid = [...$screens, Screens::EVERY];
         $errors = [];
         $warnings = [];
 
@@ -68,14 +72,14 @@ class CheckCommand extends Command
 
         foreach ($source->articles() as $article) {
             foreach ($article->screens as $screen) {
-                if (! in_array($screen, $screens, true)) {
+                if (! in_array($screen, $valid, true)) {
                     $errors[] = "{$article->path}: the screen [{$screen}] does not exist.";
                 }
             }
         }
 
         foreach ($source->tours() as $tour) {
-            if (! in_array($tour->screen, $screens, true)) {
+            if (! in_array($tour->screen, $valid, true)) {
                 $errors[] = "{$tour->path}: the screen [{$tour->screen}] does not exist.";
             }
         }
@@ -109,7 +113,7 @@ class CheckCommand extends Command
         } else {
             foreach ($source->articles() as $article) {
                 foreach (array_keys($article->hotspots) as $tag) {
-                    if (! in_array($tag, $tags, true)) {
+                    if (! in_array($tag, $known, true)) {
                         $warnings[] = "{$article->path}: the hotspot [{$tag}] is not in the manifest.";
                     }
                 }
@@ -117,7 +121,7 @@ class CheckCommand extends Command
 
             foreach ($source->tours() as $tour) {
                 foreach ($tour->steps as $step) {
-                    if (! in_array($step['target'], $tags, true)) {
+                    if (! in_array($step['target'], $known, true)) {
                         $warnings[] = "{$tour->path}: the target [{$step['target']}] is not in the manifest.";
                     }
                 }
@@ -138,7 +142,8 @@ class CheckCommand extends Command
             array_push($covered, ...$lesson->screens);
         }
 
-        foreach ($screens as $screen) {
+        // An article for every screen leaves no screen without help.
+        foreach (in_array(Screens::EVERY, $covered, true) ? [] : $screens as $screen) {
             if (! in_array($screen, $covered, true)) {
                 $warnings[] = "The screen [{$screen}] has no help.";
             }

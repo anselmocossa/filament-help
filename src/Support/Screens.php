@@ -19,6 +19,30 @@ use Throwable;
  */
 class Screens
 {
+    /**
+     * `screens: ['*']` in an article (or `screen: '*'` in a tour): help for every
+     * screen. The article is the "What is this app?" of the screens that have no
+     * article of their own, its hotspots apply everywhere and the tour is offered
+     * on every screen. Meant for what every page shares: the topbar, the navigation.
+     */
+    public const EVERY = '*';
+
+    /**
+     * The items of Filament's topbar that the plugin tags in the browser (Filament
+     * draws them with no hook for an attribute): `{product}.topbar.{item}`.
+     *
+     * @var array<int, string>
+     */
+    public const TOPBAR = ['search', 'notifications', 'user-menu', 'sidebar', 'help'];
+
+    /**
+     * @return array<int, string>
+     */
+    public static function topbarTags(string $product): array
+    {
+        return array_map(fn (string $item): string => $product.'.topbar.'.$item, self::TOPBAR);
+    }
+
     public static function dotted(string $value): string
     {
         // Route parameters (`wizard/{report}`) are not part of a name.
@@ -40,7 +64,9 @@ class Screens
      */
     public static function pageScope(string $page, string $product): string
     {
-        return $product.'.pages.'.self::dotted($page::getSlug());
+        // A page at the root of the panel (a home page) has an empty slug: it is
+        // `{product}.pages.home`, not `{product}.pages.` with nothing after the dot.
+        return $product.'.pages.'.(self::dotted($page::getSlug()) ?: 'home');
     }
 
     /**

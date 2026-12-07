@@ -99,5 +99,9 @@ return [
         'finish' => 'Finish',
         'end' => 'End tour',
         'no_steps' => 'This tour has no steps on this screen.',
+        'topbar_search' => 'Global search',
+        'topbar_notifications' => 'Notifications',
+        'topbar_user_menu' => 'User menu',
+        'topbar_sidebar' => 'Sidebar',
     ],
 ];

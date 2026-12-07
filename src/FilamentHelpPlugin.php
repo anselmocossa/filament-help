@@ -533,7 +533,7 @@ class FilamentHelpPlugin implements Plugin
             return new HtmlString('');
         }
 
-        return new HtmlString(view('filament-help::button')->render());
+        return new HtmlString(view('filament-help::button', ['tag' => $this->getProduct().'.topbar.help'])->render());
     }
 
     protected function renderRoot(): HtmlString

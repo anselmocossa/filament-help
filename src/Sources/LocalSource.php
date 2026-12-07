@@ -9,6 +9,7 @@ use Filament\Help\Support\Article;
 use Filament\Help\Support\Frontmatter;
 use Filament\Help\Support\Lesson;
 use Filament\Help\Support\SafePath;
+use Filament\Help\Support\Screens;
 use Filament\Help\Support\Tour;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -74,9 +75,21 @@ class LocalSource implements InspectableSource
 
     public function topicsFor(string $screen): Collection
     {
-        return $this->visible(
-            collect($this->index()['articles'])
+        $articles = collect($this->index()['articles']);
+        $topics = $this->visible(
+            $articles
                 ->filter(fn (array $article): bool => in_array($screen, $article['screens'], true))
+                ->map(fn (array $article): Article => Article::fromArray($article))
+        )->values();
+
+        if ($topics->isNotEmpty()) {
+            return $topics;
+        }
+
+        // A screen with no article of its own gets the articles meant for every screen.
+        return $this->visible(
+            $articles
+                ->filter(fn (array $article): bool => in_array(Screens::EVERY, $article['screens'], true))
                 ->map(fn (array $article): Article => Article::fromArray($article))
         )->values();
     }
@@ -86,28 +99,32 @@ class LocalSource implements InspectableSource
         $scope = self::scopeOf($screen);
         $index = $this->index();
         $texts = [];
+        $everywhere = [];
 
         foreach ($index['hotspots'] as $tag => $hotspot) {
             $article = $index['articles'][$hotspot['article']] ?? null;
 
-            if ($article === null) {
+            if ($article === null || ! $this->canSee(Article::fromArray($article))) {
                 continue;
             }
 
-            $applies = in_array($screen, $article['screens'], true) || str_starts_with($tag, $scope.'.');
-
-            if ($applies && $this->canSee(Article::fromArray($article))) {
+            if (in_array($screen, $article['screens'], true) || str_starts_with($tag, $scope.'.')) {
                 $texts[$tag] = $hotspot['text'];
+            } elseif (in_array(Screens::EVERY, $article['screens'], true)) {
+                $everywhere[$tag] = $hotspot['text'];
             }
         }
 
-        return $texts;
+        // The components of the screen first, then what every screen shares (the topbar).
+        return $texts + $everywhere;
     }
 
     public function toursFor(string $screen): Collection
     {
+        // The tours of the screen first, then those offered on every screen.
         return collect($this->index()['tours'])
-            ->filter(fn (array $tour): bool => $tour['screen'] === $screen)
+            ->filter(fn (array $tour): bool => $tour['screen'] === $screen || $tour['screen'] === Screens::EVERY)
+            ->sortBy(fn (array $tour): int => $tour['screen'] === Screens::EVERY ? 1 : 0)
             ->map(fn (array $tour): Tour => Tour::fromArray($tour))
             ->filter(fn (Tour $tour): bool => $this->tourVisible($tour))
             ->values();

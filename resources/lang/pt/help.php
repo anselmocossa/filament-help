@@ -99,5 +99,9 @@ return [
         'finish' => 'Concluir',
         'end' => 'Terminar',
         'no_steps' => 'Esta visita não tem passos neste ecrã.',
+        'topbar_search' => 'Pesquisa global',
+        'topbar_notifications' => 'Notificações',
+        'topbar_user_menu' => 'Menu do utilizador',
+        'topbar_sidebar' => 'Menu lateral',
     ],
 ];

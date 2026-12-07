@@ -39,6 +39,8 @@ class Payload
             'articles' => self::items($plugin, self::learning($source, $topics)),
             'config' => [
                 'screen' => $screen,
+                // The browser tags the topbar items with it ({product}.topbar.search...).
+                'product' => $plugin->getProduct(),
                 'fallbackLabel' => Str::headline(Str::afterLast($screen, '.')),
                 'searchUrl' => $panel instanceof Panel ? $panel->route('help-api.search') : null,
                 'hotspots' => self::hotspots($plugin, $source, $hotspots),
@@ -81,6 +83,14 @@ class Payload
                         && ! in_array($article->path, $paths, true)
                         && $source->canSee($article));
             }
+
+            // The articles for every screen (how to move around the app) close the list on
+            // every screen, also where the screen has an article of its own.
+            $taken = [...$paths, ...$others->pluck('path')->all()];
+            $others = $others->concat($source->articles()
+                ->filter(fn (Article $article): bool => in_array(Screens::EVERY, $article->screens, true)
+                    && ! in_array($article->path, $taken, true)
+                    && $source->canSee($article)));
         }
 
         return $topics->concat($others)->values();

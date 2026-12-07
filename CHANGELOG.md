@@ -4,6 +4,20 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-07
+
+### Added
+
+- Help for every screen: an article with `screens: ['*']` covers the screens with no article of their own, its
+  hotspots apply everywhere, after those of the screen, and it closes the Learning list. A tour with `screen: '*'` is offered on every screen,
+  after the screen's own tours.
+- The topbar items are tagged in the browser: `{product}.topbar.search`, `.notifications`, `.user-menu`,
+  `.sidebar` and `.help`. `help:check` knows them.
+
+### Changed
+
+- A page at the root of the panel is named `{product}.pages.home` instead of `{product}.pages.`.
+
 ## [2.2.0] - 2026-12-06
 
 ### Added

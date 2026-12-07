@@ -173,6 +173,12 @@ decides for every article.
 | Action | `data-help` | `{product}.{resource}.actions.{name}` | `store.products.actions.qrcode` |
 | Infolist entry | `data-help` | `{product}.{resource}.infolist.{name}` | `store.products.infolist.sku` |
 
+A page at the root of the panel (a home page with an empty slug) is `{product}.pages.home`.
+
+The items of Filament's topbar are tagged in the browser, since Filament draws them with no hook for an attribute:
+`{product}.topbar.search`, `.topbar.notifications`, `.topbar.user-menu`, `.topbar.sidebar` (the button that opens
+the sidebar) and `.topbar.help` (the `?` of the plugin). Use them as hotspots and tour targets like any other tag.
+
 Relation managers use `{product}.{resource}.{relationship}.form.{name}` (and `.table.`, `.actions.`).
 Components of loose pages use `{product}.pages.{slug}.form.{name}`. Components without a page (a widget, for
 instance) are not tagged. A panel without the plugin gets nothing.
@@ -235,6 +241,26 @@ steps:
 A step whose element is not on the screen is skipped, unless it has `always: true`: then it shows centred, with
 no highlight. Use it for an element that only appears later (a field inside a modal, a button that shows once
 the cart has lines) and say in the text where to find it.
+
+### Help for every screen (`'*'`)
+
+`screens: ['*']` makes an article the help of what every page shares: the topbar, the menu, the search, the user
+menu. Its hotspots apply on every screen (listed after those of the screen), it closes the Learning list everywhere and, on a screen with no article
+of its own (a home page, a report), it is the article of "Help topics" and of "What is this app?". A tour with
+`screen: '*'` is offered on every screen, after the tours of the screen.
+
+```yaml
+---
+title: How to move around the app
+screens: ['*']
+hotspots:
+  store.topbar.search: Finds a record anywhere in the app.
+  store.topbar.user-menu: Your profile, the light or dark theme and Sign out.
+---
+```
+
+Quote the `*`: bare, YAML reads it as an alias. `help:check` accepts it and stops warning about screens with no
+help, since every screen then has some.
 
 An element of your own markup (a custom page, a widget) gets a `?` with a `data-help="..."` attribute of your choice.
 The panel names it from its field label, its `aria-label` or its text; `data-help-label="..."` names it explicitly,

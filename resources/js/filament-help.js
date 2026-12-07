@@ -63,6 +63,36 @@
         return node;
     }
 
+    /*
+     * Filament draws its topbar with no hook for an attribute on the items: tag them here, so a help
+     * file can explain them like any other component ({product}.topbar.search and so on; the ? button
+     * tags itself). Again on every sync and tour: a Livewire update of the topbar morphs the
+     * attributes away.
+     */
+    var TOPBAR = [
+        ['search', '.fi-topbar .fi-global-search-field', 'topbar_search'],
+        ['notifications', '.fi-topbar .fi-topbar-database-notifications-btn', 'topbar_notifications'],
+        ['user-menu', '.fi-topbar .fi-user-menu-trigger', 'topbar_user_menu'],
+        ['sidebar', '.fi-topbar .fi-topbar-open-sidebar-btn', 'topbar_sidebar'],
+    ];
+
+    function tagTopbar() {
+        var product = state.config && state.config.product;
+
+        if (!product) {
+            return;
+        }
+
+        TOPBAR.forEach(function (item) {
+            var element = $(item[1]);
+
+            if (element && !element.hasAttribute('data-help')) {
+                element.setAttribute('data-help', product + '.topbar.' + item[0]);
+                element.setAttribute('data-help-label', text(item[2]));
+            }
+        });
+    }
+
     function selectorFor(tag) {
         return '[data-help="' + String(tag).replace(/["\\]/g, '\\$&') + '"]';
     }
@@ -232,6 +262,7 @@
         }
 
         readUi();
+        tagTopbar();
 
         // On the help page itself the topics are what is on screen: the panel starts closed there. The
         // saved state is kept, so it opens again on the next screen; the ? button still opens it here.
@@ -581,6 +612,7 @@
             return;
         }
 
+        tagTopbar();
         renderList();
 
         if (!dotsOn()) {
@@ -763,6 +795,7 @@
         setUi({ collapsed: true });
         closePopover();
         endTour(false);
+        tagTopbar();
 
         var steps = (tour.steps || []).filter(function (step) {
             return step.always || findTarget(step.target) !== null;

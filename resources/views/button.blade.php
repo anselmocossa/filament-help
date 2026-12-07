@@ -5,6 +5,7 @@
     :label="__('filament-help::help.button')"
     class="fi-help-trigger"
     data-help-trigger
+    data-help="{{ $tag ?? 'app.topbar.help' }}"
     aria-haspopup="dialog"
     aria-expanded="false"
 />
