@@ -653,13 +653,7 @@
                 entry.dot.hidden = !visible;
 
                 if (visible) {
-                    if (entry.action) {
-                        entry.dot.style.left = rect.left + rect.width / 2 + window.scrollX - 10 + 'px';
-                        entry.dot.style.top = rect.top + window.scrollY - 24 + 'px';
-                    } else {
-                        entry.dot.style.left = rect.right + window.scrollX - 12 + 'px';
-                        entry.dot.style.top = rect.top + window.scrollY - 10 + 'px';
-                    }
+                    placeDot(entry, rect);
                 }
             });
         });
@@ -670,6 +664,31 @@
                 dots.delete(target);
             }
         });
+    }
+
+    /*
+     * Where a dot goes, in viewport coordinates (the layer adds the scroll). An action gets its dot centred above
+     * it and a field on its top-right corner. A dot never leaves the viewport: an element at the very top (the
+     * buttons of the topbar) has no room above it, so its dot drops onto its top-right corner, kept 2px from the
+     * top edge; a dot at the right edge is pulled back in.
+     */
+    var DOT_SIZE = 20;
+    var DOT_EDGE = 2;
+
+    function placeDot(entry, rect) {
+        var left = rect.right - 12;
+        var top = rect.top - 10;
+
+        if (entry.action && rect.top - 24 >= DOT_EDGE) {
+            left = rect.left + rect.width / 2 - 10;
+            top = rect.top - 24;
+        }
+
+        left = Math.min(Math.max(left, DOT_EDGE), window.innerWidth - DOT_SIZE - DOT_EDGE);
+        top = Math.max(top, DOT_EDGE);
+
+        entry.dot.style.left = left + window.scrollX + 'px';
+        entry.dot.style.top = top + window.scrollY + 'px';
     }
 
     /* The callout of a dot */

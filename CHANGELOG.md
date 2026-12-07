@@ -4,6 +4,14 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-12-07
+
+### Fixed
+
+- The dots of the topbar no longer sit above the top of the window. A dot is drawn above the centre of a button only
+  when there is room for it there, otherwise on its top right corner, and every dot is kept 2px inside the window on
+  all sides.
+
 ## [2.3.0] - 2026-12-07
 
 ### Added
