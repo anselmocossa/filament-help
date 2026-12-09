@@ -190,3 +190,10 @@ it('prefers the English key when a header has both', function () {
     expect(Frontmatter::normalize(['acesso' => 'conta', 'access' => 'public', 'formato' => 'aula']))
         ->toBe(['access' => 'public', 'format' => 'lesson']);
 });
+
+it('keeps a file without screens or hotspots out, unless every article is asked for', function () {
+    $folder = __DIR__.'/../fixtures/help-app';
+
+    expect(LocalSource::make($folder)->article('definicoes.md'))->toBeNull()
+        ->and(LocalSource::make($folder)->everyArticle()->article('definicoes.md')?->title)->toBe('Definições do programa');
+});

@@ -6,6 +6,7 @@ use Filament\Facades\Filament;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\FilamentHelpPlugin;
 use Filament\Help\Models\LessonProgress;
+use Filament\Help\Support\HelpRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,7 @@ class ProgressController
 {
     public function show(): JsonResponse
     {
-        return response()->json(['progress' => (object) LessonProgress::mapFor(Filament::auth()->id())]);
+        return response()->json(['progress' => (object) LessonProgress::mapFor(HelpRequest::userId())]);
     }
 
     public function store(Request $request): JsonResponse
@@ -39,7 +40,7 @@ class ProgressController
         abort_if($lesson === null, 404);
 
         $progress = LessonProgress::query()->firstOrNew([
-            'user_id' => (string) Filament::auth()->id(),
+            'user_id' => (string) HelpRequest::userId(),
             'lesson_path' => $lesson->path,
         ]);
 

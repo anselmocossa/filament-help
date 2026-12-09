@@ -4,6 +4,29 @@ All notable changes to `anselmocossa/filament-help` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2026-12-09
+
+### Added
+
+- `api()`: the help as JSON for an app outside the panel (a desktop or mobile app of the same Laravel app). Routes
+  for the help of a screen, an article or a lesson as HTML, search, progress, votes and the markdown, with the
+  middleware you give (Sanctum, for example), and signed routes for the images and the videos. Links between
+  articles come as `help:{path}`. Works with `route:cache`.
+- The items of the Learning tab and of the search, and the hotspots, carry the `path` of their article.
+- `apiSource()` and `apiSyncFrom()`: the API can serve a help of its own, for an app whose screens are not the panel's.
+  The API reads only that source, with its own product name; the panel keeps its help, and `help:sync` brings both.
+- `LocalSource::everyArticle()`: every `.md` of the folder is an article, also the ones without screens or hotspots,
+  for a folder written for one app (its index and its links then reach every page).
+- A module written as the name of its folder (`modulo: restauracao`) shows, in the line under the title, the title of
+  that folder's `meta.json` ("Restauração").
+
+### Changed
+
+- The person of a request is read in one place (`HelpRequest`): the user of the panel guard on the panel, the user
+  of the guard that authenticated the request on the API. Visibility, progress and votes use it.
+- The index, the line under the title and the course of a lesson are built by `ArticleData`, shared by the article
+  page and the API.
+
 ## [2.3.1] - 2026-12-07
 
 ### Fixed

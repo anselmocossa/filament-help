@@ -37,25 +37,31 @@ class SyncCommand extends Command
         foreach ($panels as $panel) {
             /** @var FilamentHelpPlugin $plugin */
             $plugin = $panel->getPlugin(FilamentHelpPlugin::ID);
-            $url = $plugin->getSyncUrl();
-            $source = $plugin->getSource();
 
-            if ($url === null || ! $source instanceof LocalSource) {
-                continue;
-            }
+            // The panel's help, and the API's own help when it has one (`apiSource()` + `apiSyncFrom()`).
+            $targets = [
+                "Panel {$panel->getId()}" => [$plugin->getSyncUrl(), $plugin->getSyncToken(), $plugin->getSource()],
+                "Panel {$panel->getId()} (API)" => [$plugin->getApiSyncUrl(), $plugin->getApiSyncToken(), $plugin->getApiSource()],
+            ];
 
-            try {
-                $count = $this->sync($url, $plugin->getSyncToken(), $source->getPath());
-                $this->components->twoColumnDetail("Panel {$panel->getId()}", "{$count} files");
-                $synced++;
-            } catch (Throwable $e) {
-                $this->components->error("Panel {$panel->getId()}: {$e->getMessage()}");
-                $failed++;
+            foreach ($targets as $label => [$url, $token, $source]) {
+                if ($url === null || ! $source instanceof LocalSource) {
+                    continue;
+                }
+
+                try {
+                    $count = $this->sync($url, $token, $source->getPath());
+                    $this->components->twoColumnDetail($label, "{$count} files");
+                    $synced++;
+                } catch (Throwable $e) {
+                    $this->components->error("{$label}: {$e->getMessage()}");
+                    $failed++;
+                }
             }
         }
 
         if ($synced === 0 && $failed === 0) {
-            $this->components->warn('No panel with syncFrom() and a LocalSource.');
+            $this->components->warn('No panel with syncFrom() (or apiSyncFrom()) and a LocalSource.');
         }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;

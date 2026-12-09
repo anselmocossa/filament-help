@@ -26,6 +26,7 @@ class FilamentHelpServiceProvider extends PackageServiceProvider
             ->hasTranslations()
             ->hasMigrations(['create_filament_help_lesson_progress_table', 'create_filament_help_votes_table'])
             ->runsMigrations()
+            ->hasRoute('api')
             ->hasCommands([CheckCommand::class, ManifestCommand::class, RecordCommand::class, SyncCommand::class]);
     }
 

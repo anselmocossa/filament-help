@@ -17,6 +17,7 @@ use Filament\Help\Http\Controllers\VoteController;
 use Filament\Help\Pages\HelpArticle;
 use Filament\Help\Sources\LocalSource;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\HelpRequest;
 use Filament\Help\Support\Lesson;
 use Filament\Help\Support\Payload;
 use Filament\Help\Support\Screens;
@@ -79,6 +80,19 @@ class FilamentHelpPlugin implements Plugin
 
     protected string|Closure|null $syncToken = null;
 
+    protected ?string $apiPrefix = null;
+
+    protected ?HelpSource $apiSource = null;
+
+    protected ?string $apiProductName = null;
+
+    protected string|Closure|null $apiSyncUrl = null;
+
+    protected string|Closure|null $apiSyncToken = null;
+
+    /** @var array<int, string> */
+    protected array $apiMiddleware = [];
+
     /** @var string|array<int, string>|null */
     protected string|array|null $color = null;
 
@@ -127,6 +141,10 @@ class FilamentHelpPlugin implements Plugin
 
     public function getProductName(): string
     {
+        if ($this->apiProductName !== null && $this->apiSource !== null && HelpRequest::isApi()) {
+            return $this->apiProductName;
+        }
+
         return $this->productName ?? Str::headline($this->getProduct());
     }
 
@@ -137,15 +155,28 @@ class FilamentHelpPlugin implements Plugin
         return $this;
     }
 
+    /**
+     * The help of this panel. A request of the API reads the API's own source, when it has one
+     * (`apiSource()`).
+     */
     public function getSource(): HelpSource
     {
-        $this->source ??= LocalSource::make(resource_path('help'));
-
-        if ($this->visibleUsing !== null && $this->source instanceof InspectableSource) {
-            $this->source->visibleUsing($this->visibleUsing);
+        if ($this->apiSource !== null && HelpRequest::isApi()) {
+            return $this->visible($this->apiSource);
         }
 
-        return $this->source;
+        $this->source ??= LocalSource::make(resource_path('help'));
+
+        return $this->visible($this->source);
+    }
+
+    protected function visible(HelpSource $source): HelpSource
+    {
+        if ($this->visibleUsing !== null && $source instanceof InspectableSource) {
+            $source->visibleUsing($this->visibleUsing);
+        }
+
+        return $source;
     }
 
     /**
@@ -190,6 +221,89 @@ class FilamentHelpPlugin implements Plugin
         $token = $this->syncToken instanceof Closure ? ($this->syncToken)() : $this->syncToken;
 
         return filled($token) ? (string) $token : null;
+    }
+
+    /**
+     * The help as JSON, for a client that is not a page of the panel (a desktop or mobile app):
+     * the help of a screen, the articles and lessons, search, progress and votes. The routes are
+     * `{prefix}/context`, `{prefix}/article/{path}` and the others, named `filament-help.api.{panel}.*`;
+     * the middleware must authenticate the person (a Sanctum token, for example). The images and
+     * videos go on signed URLs of the same prefix, because an `<img>` or a `<video>` sends no token.
+     *
+     * @param  array<int, string>  $middleware
+     */
+    public function api(string $prefix = 'api/help', array $middleware = ['api', 'auth:sanctum']): static
+    {
+        $this->apiPrefix = trim($prefix, '/');
+        $this->apiMiddleware = $middleware;
+
+        return $this;
+    }
+
+    /**
+     * The help the API serves, when it is not the panel's: a desktop or mobile app whose screens are
+     * not the panel's reads articles of its own, with its own tree, search and product name. Without it
+     * the API serves the panel's source.
+     */
+    public function apiSource(?HelpSource $source, ?string $productName = null): static
+    {
+        $this->apiSource = $source;
+        $this->apiProductName = $productName;
+
+        return $this;
+    }
+
+    public function getApiSource(): ?HelpSource
+    {
+        return $this->apiSource === null ? null : $this->visible($this->apiSource);
+    }
+
+    /**
+     * Where `help:sync` downloads the help of the API source from, like `syncFrom()` for the panel.
+     */
+    public function apiSyncFrom(string|Closure|null $url, string|Closure|null $token = null): static
+    {
+        $this->apiSyncUrl = $url;
+        $this->apiSyncToken = $token;
+
+        return $this;
+    }
+
+    public function getApiSyncUrl(): ?string
+    {
+        $url = $this->apiSyncUrl instanceof Closure ? ($this->apiSyncUrl)() : $this->apiSyncUrl;
+
+        return filled($url) ? (string) $url : null;
+    }
+
+    public function getApiSyncToken(): ?string
+    {
+        $token = $this->apiSyncToken instanceof Closure ? ($this->apiSyncToken)() : $this->apiSyncToken;
+
+        return filled($token) ? (string) $token : null;
+    }
+
+    public function hasApi(): bool
+    {
+        return filled($this->apiPrefix);
+    }
+
+    public function getApiPrefix(): ?string
+    {
+        return $this->apiPrefix;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getApiMiddleware(): array
+    {
+        return $this->apiMiddleware;
+    }
+
+    public function apiRouteName(string $name): string
+    {
+        return "filament-help.api.{$this->panelId}.{$name}";
     }
 
     /**
@@ -242,12 +356,7 @@ class FilamentHelpPlugin implements Plugin
             return (string) $custom;
         }
 
-        return URL::temporarySignedRoute(
-            'filament.'.$this->panelId.'.help-api.video',
-            now()->addHour(),
-            ['path' => $lesson->path],
-            absolute: false,
-        );
+        return $this->signedVideoRoute(['path' => $lesson->path]);
     }
 
     public function posterLink(Lesson $lesson): ?string
@@ -258,11 +367,23 @@ class FilamentHelpPlugin implements Plugin
             return null;
         }
 
+        return $this->signedVideoRoute(['path' => $lesson->path, 'poster' => 1]);
+    }
+
+    /**
+     * The video route signed for an hour: relative in the panel, absolute for a client of the API.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    protected function signedVideoRoute(array $parameters): string
+    {
+        $api = HelpRequest::isApi();
+
         return URL::temporarySignedRoute(
-            'filament.'.$this->panelId.'.help-api.video',
+            $api ? $this->apiRouteName('video') : 'filament.'.$this->panelId.'.help-api.video',
             now()->addHour(),
-            ['path' => $lesson->path, 'poster' => 1],
-            absolute: false,
+            $parameters,
+            absolute: $api,
         );
     }
 
@@ -464,7 +585,8 @@ class FilamentHelpPlugin implements Plugin
         };
 
         if (filled($custom)) {
-            return ['url' => $custom, 'external' => true];
+            // A client of the API is not on the panel: a relative URL would mean nothing there.
+            return ['url' => HelpRequest::isApi() ? url($custom) : $custom, 'external' => true];
         }
 
         return [

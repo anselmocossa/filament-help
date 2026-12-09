@@ -3,10 +3,10 @@
 namespace Filament\Help\Sources;
 
 use Closure;
-use Filament\Facades\Filament;
 use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\Support\Article;
 use Filament\Help\Support\Frontmatter;
+use Filament\Help\Support\HelpRequest;
 use Filament\Help\Support\Lesson;
 use Filament\Help\Support\SafePath;
 use Filament\Help\Support\Screens;
@@ -30,6 +30,8 @@ class LocalSource implements InspectableSource
 
     protected ?Closure $visibleUsing = null;
 
+    protected bool $everyArticle = false;
+
     public function __construct(protected string $path) {}
 
     public static function make(string $path): static
@@ -52,6 +54,18 @@ class LocalSource implements InspectableSource
     public function getPath(): string
     {
         return $this->path;
+    }
+
+    /**
+     * Every `.md` of the folder is an article, with or without screens or hotspots. By default a file
+     * without them is for the help centre only; a folder written for one app (the help of a desktop
+     * app, for example) wants them all, so that its index and its links reach every page.
+     */
+    public function everyArticle(bool $condition = true): static
+    {
+        $this->everyArticle = $condition;
+
+        return $this;
     }
 
     /**
@@ -278,11 +292,7 @@ class LocalSource implements InspectableSource
 
     protected function user(): mixed
     {
-        try {
-            return Filament::getCurrentPanel() ? Filament::auth()->user() : auth()->user();
-        } catch (Throwable) {
-            return null;
-        }
+        return HelpRequest::user();
     }
 
     /**
@@ -291,7 +301,7 @@ class LocalSource implements InspectableSource
     protected function index(): array
     {
         $signature = $this->signature();
-        $key = 'filament-help:index:v5:'.md5($this->path);
+        $key = 'filament-help:index:v5:'.md5($this->path.($this->everyArticle ? ':every' : ''));
         $cached = Cache::get($key);
 
         if (is_array($cached) && ($cached['signature'] ?? null) === $signature) {
@@ -391,8 +401,8 @@ class LocalSource implements InspectableSource
             $screens = $this->strings($meta['screens'] ?? []);
             $hotspots = $this->hotspots($meta['hotspots'] ?? []);
 
-            // Without screens or hotspots the file is for the help centre only.
-            if ($screens === [] && $hotspots === []) {
+            // Without screens or hotspots the file is for the help centre only, unless the folder is all for the app.
+            if ($screens === [] && $hotspots === [] && ! $this->everyArticle) {
                 continue;
             }
 

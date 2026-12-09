@@ -115,7 +115,8 @@ FilamentHelpPlugin::make()
     ->helpMode()                                         // the ? dots; on by default
     ->guidedTour()                                       // the tours; on by default
     ->manifest()                                         // record the tags drawn (see help:check); on by default
-    ->syncFrom('https://help.example.com/api/pacote/store', 'token'); // where help:sync downloads the .md files
+    ->syncFrom('https://help.example.com/api/pacote/store', 'token') // where help:sync downloads the .md files
+    ->api('api/help', ['api', 'auth:sanctum']);         // optional: the help as JSON for an app outside the panel
 ```
 
 ### Keeping the help on your help site (`help:sync`)
@@ -144,6 +145,47 @@ article in the plugin's own page inside the panel. With a string, they open on y
 without `.md` is added to the base (`clientes/registar-cliente.md` gives
 `https://help.example.com/store/clientes/registar-cliente`). With a Closure you build each URL yourself, and
 returning null keeps that article inside the panel.
+
+### Clients outside the panel (`api()`)
+
+A desktop or mobile app that talks to the same Laravel app can show the same help: the texts of the ? dots, the
+tours, the lessons, the articles and the progress of the person. `api()` adds JSON routes under a prefix, with the
+middleware you give (it must authenticate the person, with a Sanctum token for example). The routes have no closures,
+so `route:cache` keeps them.
+
+```php
+FilamentHelpPlugin::make()
+    ->api(prefix: 'api/v1/pos/help', middleware: ['api', 'auth:sanctum']);
+```
+
+| Route | What it gives |
+|---|---|
+| `GET {prefix}/context?screen=` | the help of a screen: `article` (path, title, url), `hotspots` (tag: text, path of the article, url), `tours` (with their steps), `lessons` (path, title, duration, seen, percentage), `articles`, `learningCenterUrl`, `communityUrl` |
+| `GET {prefix}/article/{path}` | an article or a lesson: `html`, `toc`, `meta`, `notice`, `tree` (the branch of the index), `previous` and `next`, `url` to share it, `markdownUrl`; a lesson also has `lesson` (signed `video` and `poster`, `state`, `course`, `items`, `next`, `threshold`) |
+| `GET {prefix}/search?q=` | `results`, each with its `path` |
+| `GET` and `POST {prefix}/progress` | what the person has watched; it only goes up |
+| `POST {prefix}/votes` | "Was this useful?" |
+| `GET {prefix}/markdown/{path}` | the `.md` of a public article |
+| `GET {prefix}/asset/{path}` and `{prefix}/video/{path}` | images and videos, on URLs signed for an hour, because an `<img>` or a `<video>` sends no token |
+
+In the `html` of an article, a link to another article is `help:{path}`, for the app to open it itself, and the
+images point at the signed asset route. The person of the request is the one of the guard that authenticated it,
+so `visibleUsing()`, the progress and the votes are the same as in the panel. The routes are named
+`filament-help.api.{panel}.*`.
+
+When the app's screens are not the panel's, give the API a help of its own. The API then reads only that source (its
+screens, tree, search and lessons) under its own product name, while the panel keeps its help. `help:sync` brings
+both folders. `everyArticle()` makes every page of that folder an article, also the ones that belong to no screen
+(by default a page without `screens` or `hotspots` is for the help centre only):
+
+```php
+FilamentHelpPlugin::make()
+    ->source(LocalSource::make(storage_path('app/help/store')))
+    ->syncFrom('https://help.example.com/package/store', $token)
+    ->api(prefix: 'api/v1/pos/help', middleware: ['api', 'auth:sanctum'])
+    ->apiSource(LocalSource::make(storage_path('app/help/store-pos-desktop'))->everyArticle(), productName: 'Store POS Desktop')
+    ->apiSyncFrom('https://help.example.com/package/store-pos-desktop', $token);
+```
 
 ### Colours
 

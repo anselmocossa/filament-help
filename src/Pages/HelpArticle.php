@@ -3,21 +3,18 @@
 namespace Filament\Help\Pages;
 
 use Filament\Facades\Filament;
-use Filament\Help\Contracts\InspectableSource;
 use Filament\Help\FilamentHelpPlugin;
 use Filament\Help\Models\LessonProgress;
 use Filament\Help\Support\Article;
+use Filament\Help\Support\ArticleData;
 use Filament\Help\Support\Lesson;
 use Filament\Help\Support\Markdown;
-use Filament\Help\Support\Payload;
 use Filament\Help\Support\Tree;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
-use Throwable;
 
 /**
  * An article of the help, inside the panel: /{panel}/help/{path}.
@@ -84,17 +81,12 @@ class HelpArticle extends Page
     {
         $plugin = $this->plugin();
         $lesson = $this->getLesson();
-        $source = $plugin->getSource();
+        $course = ArticleData::course($plugin, $lesson);
+        $progress = $course['progress'];
+        $state = $course['state'];
+        $next = $course['next'];
 
-        $course = collect($lesson->course['lessons'] ?? [])
-            ->map(fn (array $item): ?Lesson => $source instanceof InspectableSource ? $source->lesson($item['path']) : null)
-            ->filter()
-            ->values();
-
-        $paths = $course->pluck('path')->push($lesson->path)->unique()->all();
-        $progress = Payload::progress($paths);
-
-        $items = $course->map(fn (Lesson $item): array => [
+        $items = $course['lessons']->map(fn (Lesson $item): array => [
             'path' => $item->path,
             'title' => $item->title,
             'duration' => $item->duration,
@@ -102,10 +94,6 @@ class HelpArticle extends Page
             'seen' => $progress[$item->path]['seen'] ?? false,
             ...$plugin->articleLink($item),
         ])->all();
-
-        $position = $course->search(fn (Lesson $item): bool => $item->path === $lesson->path);
-        $next = $position === false ? null : $course->get($position + 1);
-        $state = $progress[$lesson->path] ?? ['percentage' => 0, 'seen' => false];
 
         return [
             'video' => $plugin->videoLink($lesson),
@@ -161,16 +149,7 @@ class HelpArticle extends Page
      */
     public function getTree(): Tree
     {
-        $source = $this->plugin()->getSource();
-
-        if (! $source instanceof InspectableSource) {
-            return new Tree;
-        }
-
-        return Tree::make(
-            $source->articles()->filter(fn (Article $article): bool => $source->canSee($article))->values(),
-            $source->folders(),
-        );
+        return ArticleData::tree($this->plugin()->getSource());
     }
 
     /**
@@ -189,29 +168,12 @@ class HelpArticle extends Page
      */
     public function getMeta(): string
     {
-        $article = $this->getArticle();
-        $parts = [];
-
-        if ($article->updated !== null) {
-            $parts[] = __('filament-help::help.article.updated', ['date' => self::formatDate($article->updated)]);
-        }
-
-        if (filled($article->module)) {
-            $parts[] = $article->module;
-        }
-
-        $parts[] = $article->roles !== [] ? implode(', ', $article->roles) : __('filament-help::help.article.all_roles');
-
-        return implode(' · ', $parts);
+        return ArticleData::meta($this->getArticle(), $this->plugin()->getSource());
     }
 
     public static function formatDate(string $date): string
     {
-        try {
-            return Carbon::createFromFormat('Y-m-d', substr($date, 0, 10))->format('d/m/Y');
-        } catch (Throwable) {
-            return $date;
-        }
+        return ArticleData::formatDate($date);
     }
 
     /**

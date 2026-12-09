@@ -5,6 +5,7 @@ namespace Filament\Help\Http\Controllers;
 use Filament\Facades\Filament;
 use Filament\Help\FilamentHelpPlugin;
 use Filament\Help\Models\Vote;
+use Filament\Help\Support\HelpRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -31,7 +32,7 @@ class VoteController
         }
 
         Vote::query()->updateOrCreate(
-            ['user_id' => (string) Filament::auth()->id(), 'article_path' => $article->path],
+            ['user_id' => (string) HelpRequest::userId(), 'article_path' => $article->path],
             ['useful' => $data['useful'], 'comment' => $data['comment'] ?? null],
         );
 

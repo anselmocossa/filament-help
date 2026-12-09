@@ -51,12 +51,42 @@ class Payload
     }
 
     /**
+     * The same help for a client outside the panel (`FilamentHelpPlugin::api()`): no HTML around
+     * it, the paths of the articles to open them in the client, and absolute links.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forApi(FilamentHelpPlugin $plugin, string $screen): array
+    {
+        $source = $plugin->getSource();
+        $topics = $source->topicsFor($screen);
+        $hotspots = $plugin->hasHelpMode() ? $source->hotspotsFor($screen) : [];
+        $tours = $plugin->hasGuidedTour() ? $source->toursFor($screen) : collect();
+        $first = $topics->first();
+
+        return [
+            'screen' => $screen,
+            'product' => $plugin->getProduct(),
+            'productName' => $plugin->getProductName(),
+            'fallbackLabel' => Str::headline(Str::afterLast($screen, '.')),
+            'article' => $first instanceof Article ? ['path' => $first->path, 'title' => $first->title, ...$plugin->articleLink($first)] : null,
+            'learningCenterUrl' => $plugin->getLearningCenterUrl(),
+            'communityUrl' => $plugin->getCommunityUrl(),
+            'hotspots' => (object) self::hotspots($plugin, $source, $hotspots),
+            'tours' => $tours->map(fn (Tour $tour): array => $tour->toArray())->values()->all(),
+            'lessons' => self::lessonItems($plugin, self::lessonsFor($source, $screen, $topics)),
+            'articles' => self::items($plugin, self::learning($source, $topics)),
+        ];
+    }
+
+    /**
      * @param  Collection<int, Article>  $articles
-     * @return array<int, array{title: string, description: string, url: string, external: bool}>
+     * @return array<int, array{path: string, title: string, description: string, url: string, external: bool}>
      */
     public static function items(FilamentHelpPlugin $plugin, Collection $articles): array
     {
         return $articles->map(fn (Article $article): array => [
+            'path' => $article->path,
             'title' => $article->title,
             'description' => $article->description,
             ...$plugin->articleLink($article),
@@ -119,13 +149,14 @@ class Payload
 
     /**
      * @param  Collection<int, Lesson>  $lessons
-     * @return array<int, array{title: string, description: string, url: string, external: bool, duration: ?string, seen: bool, percentage: int}>
+     * @return array<int, array{path: string, title: string, description: string, url: string, external: bool, duration: ?string, seen: bool, percentage: int}>
      */
     public static function lessonItems(FilamentHelpPlugin $plugin, Collection $lessons): array
     {
         $progress = self::progress($lessons->pluck('path')->all());
 
         return $lessons->map(fn (Lesson $lesson): array => [
+            'path' => $lesson->path,
             'title' => $lesson->title,
             'description' => $lesson->description,
             'duration' => $lesson->duration,
@@ -147,14 +178,14 @@ class Payload
             return [];
         }
 
-        return LessonProgress::mapFor(filament()->auth()->id(), $paths);
+        return LessonProgress::mapFor(HelpRequest::userId(), $paths);
     }
 
     /**
      * @param  array<string, string>  $texts
-     * @return array<string, array{text: string, url: string|null, external: bool}>
+     * @return array<string, array{text: string, path: string|null, url: string|null, external: bool}>
      */
-    protected static function hotspots(FilamentHelpPlugin $plugin, mixed $source, array $texts): array
+    public static function hotspots(FilamentHelpPlugin $plugin, mixed $source, array $texts): array
     {
         $hotspots = [];
 
@@ -162,7 +193,7 @@ class Payload
             $article = $source instanceof InspectableSource ? $source->articleForHotspot($tag) : null;
             $link = $article ? $plugin->articleLink($article) : null;
 
-            $hotspots[$tag] = ['text' => $text, 'url' => $link['url'] ?? null, 'external' => $link['external'] ?? false];
+            $hotspots[$tag] = ['text' => $text, 'path' => $article?->path, 'url' => $link['url'] ?? null, 'external' => $link['external'] ?? false];
         }
 
         return $hotspots;

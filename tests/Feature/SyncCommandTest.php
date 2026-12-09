@@ -90,3 +90,36 @@ it('accepts only safe paths and help extensions', function (string $name, bool $
     ['script.php', false],
     ['c:/x.md', false],
 ]);
+
+it('downloads the help of the API source too, from its own address', function () {
+    $panelFolder = sys_get_temp_dir().'/fh-sync-'.uniqid();
+    $apiFolder = sys_get_temp_dir().'/fh-sync-api-'.uniqid();
+
+    Http::fake([
+        'help.test/api/conteudo/store' => Http::response(syncZip(['pos/sessoes.md' => "---\ntitle: Sessões\n---\n"]), 200, ['Content-Type' => 'application/zip']),
+        'help.test/api/conteudo/store-pos-desktop' => Http::response(syncZip([
+            'caixa/caixa.md' => "---\ntitle: Caixa\n---\n",
+            'index.md' => "---\ntitle: Programa\n---\n",
+        ]), 200, ['Content-Type' => 'application/zip']),
+    ]);
+
+    syncPlugin($panelFolder)
+        ->apiSource(LocalSource::make($apiFolder))
+        ->apiSyncFrom('https://help.test/api/conteudo/store-pos-desktop', 'segredo');
+
+    try {
+        $this->artisan('help:sync')
+            ->expectsOutputToContain('1 files')
+            ->expectsOutputToContain('2 files')
+            ->assertExitCode(0);
+    } finally {
+        Filament::getPanel('admin')->getPlugin(FilamentHelpPlugin::ID)->apiSource(null)->apiSyncFrom(null);
+    }
+
+    expect(file_exists($panelFolder.'/pos/sessoes.md'))->toBeTrue()
+        ->and(file_exists($apiFolder.'/caixa/caixa.md'))->toBeTrue()
+        ->and(file_exists($panelFolder.'/caixa/caixa.md'))->toBeFalse();
+
+    File::deleteDirectory($panelFolder);
+    File::deleteDirectory($apiFolder);
+});

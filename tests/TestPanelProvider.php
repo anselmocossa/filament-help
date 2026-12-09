@@ -27,6 +27,7 @@ class TestPanelProvider extends PanelProvider
                 FilamentHelpPlugin::make()
                     ->product('store')
                     ->source(LocalSource::make(__DIR__.'/fixtures/help'))
+                    ->api(prefix: 'api/help', middleware: ['api', 'auth'])
             );
     }
 }
